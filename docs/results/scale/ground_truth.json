@@ -1,0 +1,608 @@
+{
+  "faultline_ground_truth": 1,
+  "seed": 7,
+  "density": 3.1239,
+  "t0": "2026-11-02T00:00:00Z",
+  "faults": [
+    {
+      "id": "F1",
+      "difficulty": "hard",
+      "category": "power",
+      "title": "node-03 performance governor overloads PSU channel B; hot-afternoon foldback sags trip node-07's brown-out watchdog",
+      "cause_node": "node-03",
+      "symptom_nodes": [
+        "node-07"
+      ],
+      "cause_time": "2026-11-02T04:10:00Z",
+      "symptom_time": "2026-11-03T14:08:30Z",
+      "terms": [
+        [
+          "node-03",
+          "governor",
+          "performance",
+          "chg-2291"
+        ],
+        [
+          "psu-b",
+          "psu b",
+          "channel b",
+          "derat",
+          "foldback",
+          "brown",
+          "bor",
+          "sag"
+        ]
+      ],
+      "operator_query": "node-07 PLC bridge went offline and rebooted, boot reports RESET_CAUSE=0x04, line 2 feed silent",
+      "cause_tplus": "T+04:10",
+      "symptom_tplus": "T+38:08",
+      "evidence": [
+        {
+          "role": "cause",
+          "mark": "F1_chg",
+          "file": "tickets/change_log.md",
+          "line": 26,
+          "text": "- CHG-2291 | 2026-11-02T03:55:00Z | 2026-11-02T04:10:00Z | node-03 | switch cpufreq governor schedutil -> performance to reach 30 fps on line 2 inspection model | vision-team"
+        },
+        {
+          "role": "cause",
+          "mark": "F1_gov",
+          "file": "config/incident/node-03.yaml",
+          "line": 14,
+          "text": "  governor: performance"
+        },
+        {
+          "role": "link",
+          "mark": "F1_topo",
+          "file": "config/topology.json",
+          "line": 17,
+          "text": "      \"feeds\": [\"node-03\", \"node-07\", \"node-08\"]"
+        },
+        {
+          "role": "link",
+          "mark": "F1_psu_sag",
+          "file": "logs/psu/psu-b.csv",
+          "line": 1808,
+          "text": "2026-11-03T14:07:30Z,B,10.91,5.42,59.1,45.5,3063"
+        },
+        {
+          "role": "link",
+          "mark": "F1_node07_v",
+          "file": "logs/node-07/power.csv",
+          "line": 1432,
+          "text": "2026-11-03T14:07:30Z,10.97,4.98,3.29,0.91"
+        },
+        {
+          "role": "clause",
+          "mark": "F1_clause_psu",
+          "file": "docs/datasheets/PS-1200_power_shelf.md",
+          "line": 263,
+          "text": "C.2 Thermal derating: continuous output per channel is 72 W up to 40 C inlet ambient. Above 40 C derate linearly by 3 % per degree C (for example 59 W at 46 C). A load step that takes a channel past its derated limit drives that channel into foldback and its output can sag to 10.9 V for up to 2 ms before it recovers. Downstream loads must tolerate this sag or the channel must be kept below its derated limit."
+        },
+        {
+          "role": "clause",
+          "mark": "F1_clause_pb300",
+          "file": "docs/datasheets/PB-300_plc_bridge.md",
+          "line": 190,
+          "text": "4.3 Brown-out: the PMX-21 asserts BOR when VIN falls below 11.1 V for more than 40 us. While BOR is asserted the watchdog kick thread is held off. If BOR overlaps a kick interval the hardware watchdog resets the board and the next boot reports RESET_CAUSE=0x04. Brief input sags below 11.1 V therefore appear as watchdog resets, not as power loss."
+        },
+        {
+          "role": "symptom",
+          "mark": "F1_symptom",
+          "file": "logs/node-07/syslog.log",
+          "line": 1056,
+          "text": "2026-11-03T14:09:10.450Z node-07 plcbridge[812]: boot complete, previous run ended with RESET_CAUSE=0x04, fieldbus resync started"
+        }
+      ]
+    },
+    {
+      "id": "F2",
+      "difficulty": "medium",
+      "category": "config_drift",
+      "title": "BSP 4.2.1 silently moved node-05 i2c1 to 400 kHz on a 310 pF harness; corrupted probe reads make node-06 latch the chiller",
+      "cause_node": "node-05",
+      "symptom_nodes": [
+        "node-05",
+        "node-06"
+      ],
+      "cause_time": "2026-11-02T09:30:00Z",
+      "symptom_time": "2026-11-03T23:12:00Z",
+      "terms": [
+        [
+          "400",
+          "fast-mode",
+          "fast mode",
+          "i2c1",
+          "bus_hz",
+          "4.2.1"
+        ],
+        [
+          "capacitance",
+          "harness",
+          "310",
+          "rise time",
+          "crc"
+        ]
+      ],
+      "operator_query": "node-06 cooling loop forced valve V2 to 100 % and latched chiller demand, coolant_inlet input stale",
+      "cause_tplus": "T+09:30",
+      "symptom_tplus": "T+47:12",
+      "evidence": [
+        {
+          "role": "cause",
+          "mark": "F2_chg",
+          "file": "tickets/change_log.md",
+          "line": 34,
+          "text": "- CHG-2296 | 2026-11-02T09:05:00Z | 2026-11-02T09:30:00Z | node-05 | apply BSP 4.2.1 security update (November CVE batch), no functional change expected | sec-ops"
+        },
+        {
+          "role": "cause",
+          "mark": "F2_cfg",
+          "file": "config/incident/node-05.yaml",
+          "line": 20,
+          "text": "    bus_hz: 400000"
+        },
+        {
+          "role": "link",
+          "mark": "F2_bsp",
+          "file": "docs/errata/BSP-4.2_release_notes.md",
+          "line": 79,
+          "text": "- device tree (SH-20): i2c1 clock-frequency now defaults to 400000 (fast-mode) to shorten the probe poll cycle. Existing installs inherit the new default on upgrade."
+        },
+        {
+          "role": "link",
+          "mark": "F2_harness",
+          "file": "docs/schematics/harness_table.md",
+          "line": 25,
+          "text": "| node-05 | i2c1 | H-3 | 2.4 m shielded twisted pair | about 310 pF | TS-117 probes x4: coolant_inlet, coolant_outlet, cabinet_air, ambient |"
+        },
+        {
+          "role": "clause",
+          "mark": "F2_clause",
+          "file": "docs/datasheets/SH-20_sensor_hub.md",
+          "line": 170,
+          "text": "7.3 Fast-mode is supported only with total bus capacitance below 150 pF. Above that the rise time exceeds 300 ns, probe words arrive corrupted and fail CRC, the firmware retries three times and then publishes the channel with the stale flag set. Use standard-mode for harnesses longer than 1 m."
+        },
+        {
+          "role": "symptom",
+          "mark": "F2_node05",
+          "file": "logs/node-05/syslog.log",
+          "line": 1337,
+          "text": "2026-11-03T22:58:00.560Z node-05 envd[733]: ch1 coolant_inlet crc retry exhausted (3/3), publishing with stale flag"
+        },
+        {
+          "role": "symptom",
+          "mark": "F2_symptom",
+          "file": "logs/node-06/syslog.log",
+          "line": 1339,
+          "text": "2026-11-03T23:12:05.475Z node-06 loopctl[640]: coolant_inlet input stale for 4 cycles, valve V2 forced 100 %, chiller demand latched"
+        }
+      ]
+    },
+    {
+      "id": "F3",
+      "difficulty": "medium",
+      "category": "race",
+      "title": "snapshotd moved onto logrotate's 03:00 slot on node-01; eMMC busy time (up to 9.5 s) outlasts the 8 s watchdog",
+      "cause_node": "node-01",
+      "symptom_nodes": [
+        "node-01"
+      ],
+      "cause_time": "2026-11-02T06:00:00Z",
+      "symptom_time": "2026-11-03T03:00:46Z",
+      "terms": [
+        [
+          "snapshot",
+          "chg-2302",
+          "03:00",
+          "logrotate"
+        ],
+        [
+          "emmc",
+          "em-64",
+          "busy",
+          "9.5",
+          "bkops",
+          "garbage",
+          "timeout_s",
+          "8 s",
+          "8s"
+        ]
+      ],
+      "operator_query": "node-01 gateway rebooted overnight, systemd-journald watchdog timeout then board reset",
+      "cause_tplus": "T+06:00",
+      "symptom_tplus": "T+27:00",
+      "evidence": [
+        {
+          "role": "cause",
+          "mark": "F3_chg",
+          "file": "tickets/change_log.md",
+          "line": 28,
+          "text": "- CHG-2302 | 2026-11-02T05:30:00Z | 2026-11-02T06:00:00Z | node-01 | move nightly snapshotd run from 02:00 to 03:00 UTC to align with maintenance window MW-3 | ops-2"
+        },
+        {
+          "role": "cause",
+          "mark": "F3_cron",
+          "file": "config/incident/node-01.yaml",
+          "line": 24,
+          "text": "  - \"0 3 * * * snapshotd --full\""
+        },
+        {
+          "role": "link",
+          "mark": "F3_logrotate",
+          "file": "config/incident/node-01.yaml",
+          "line": 23,
+          "text": "  - \"0 3 * * * logrotate --force /etc/logrotate.conf\""
+        },
+        {
+          "role": "link",
+          "mark": "F3_wdt",
+          "file": "config/incident/node-01.yaml",
+          "line": 12,
+          "text": "  timeout_s: 8"
+        },
+        {
+          "role": "clause",
+          "mark": "F3_clause",
+          "file": "docs/datasheets/EM-64_emmc.md",
+          "line": 182,
+          "text": "B.4 When sustained writes exceed 400 MB within 60 s, the device may run foreground garbage collection and hold DAT0 busy for up to 9.5 s. Hosts must tolerate a 10 s busy period. Host watchdog or I/O timeouts below 10 s are not supported with this part."
+        },
+        {
+          "role": "symptom",
+          "mark": "F3_symptom",
+          "file": "logs/node-01/syslog.log",
+          "line": 783,
+          "text": "2026-11-03T03:00:46.722Z node-01 systemd[1]: systemd-journald.service: Watchdog timeout (limit 8s)!"
+        }
+      ]
+    },
+    {
+      "id": "F4",
+      "difficulty": "medium",
+      "category": "thermal",
+      "title": "node-10 fan floor lowered to 20 %; broker SoC creeps past 85 C and memory throttle stalls MQTT acks for node-04 and node-08",
+      "cause_node": "node-10",
+      "symptom_nodes": [
+        "node-04",
+        "node-08"
+      ],
+      "cause_time": "2026-11-02T02:40:00Z",
+      "symptom_time": "2026-11-03T19:12:30Z",
+      "terms": [
+        [
+          "node-10",
+          "broker",
+          "10.20.0.10",
+          "mosquitto"
+        ],
+        [
+          "min_pwm",
+          "fan",
+          "chg-2305",
+          "throttl",
+          "85"
+        ]
+      ],
+      "operator_query": "node-04 and node-08 pubq ack latency 2310 ms, shedding QoS0 frames",
+      "cause_tplus": "T+02:40",
+      "symptom_tplus": "T+43:12",
+      "evidence": [
+        {
+          "role": "cause",
+          "mark": "F4_chg",
+          "file": "tickets/change_log.md",
+          "line": 24,
+          "text": "- CHG-2305 | 2026-11-02T02:20:00Z | 2026-11-02T02:40:00Z | node-10 | lower fan min_pwm 40 -> 20 after noise complaint OPS-118 from line office | ops-3"
+        },
+        {
+          "role": "cause",
+          "mark": "F4_pwm",
+          "file": "config/incident/node-10.yaml",
+          "line": 17,
+          "text": "  min_pwm: 20"
+        },
+        {
+          "role": "link",
+          "mark": "F4_temp",
+          "file": "logs/node-10/sensors.jsonl",
+          "line": 811,
+          "text": "{\"ts\": \"2026-11-03T19:10:00Z\", \"node\": \"node-10\", \"soc_c\": 88.4, \"board_c\": 57.2, \"fan_pwm\": 34, \"fan_rpm\": 1772}"
+        },
+        {
+          "role": "link",
+          "mark": "F4_dmesg",
+          "file": "logs/node-10/dmesg.log",
+          "line": 14,
+          "text": "[2026-11-03T18:51:00.000Z] eg410-thermal: tj 86 C, memc throttle level 2 engaged"
+        },
+        {
+          "role": "link",
+          "mark": "F4_topo",
+          "file": "config/topology.json",
+          "line": 44,
+          "text": "      \"10.20.0.10\": \"node-10\""
+        },
+        {
+          "role": "clause",
+          "mark": "F4_clause",
+          "file": "docs/datasheets/EG-410_gateway.md",
+          "line": 202,
+          "text": "6.4 Above 85 C junction the memory controller enters thermal throttle: refresh rate doubles and DRAM bandwidth is capped at 60 %. Network packet processing latency rises sharply under throttle. Sustained operation above 85 C requires a minimum fan duty of 35 %."
+        },
+        {
+          "role": "symptom",
+          "mark": "F4_symptom",
+          "file": "logs/node-04/syslog.log",
+          "line": 1223,
+          "text": "2026-11-03T19:12:30.850Z node-04 pubq[1188]: ack latency 2310 ms from 10.20.0.10:8883, shedding QoS0 frames"
+        }
+      ]
+    },
+    {
+      "id": "F5",
+      "difficulty": "hard",
+      "category": "hardware_mapping",
+      "title": "RMA put a CX-7 rev C carrier in node-02; the kept GPIO17 heartbeat LED overlay toggles RS-485 driver enable and corrupts meter frames",
+      "cause_node": "node-02",
+      "symptom_nodes": [
+        "node-02",
+        "node-09"
+      ],
+      "cause_time": "2026-11-02T14:20:00Z",
+      "symptom_time": "2026-11-04T12:05:00Z",
+      "terms": [
+        [
+          "gpio17",
+          "gpio 17",
+          "heartbeat",
+          "rev c",
+          "rma-0457"
+        ],
+        [
+          "rs-485",
+          "rs485",
+          "driver enable",
+          "uart2",
+          "pin 11"
+        ]
+      ],
+      "operator_query": "node-02 meterd discarding short frames from slave 0x11, historian feeder_kwh samples missing",
+      "cause_tplus": "T+14:20",
+      "symptom_tplus": "T+60:05",
+      "evidence": [
+        {
+          "role": "cause",
+          "mark": "F5_rma",
+          "file": "tickets/rma_history.md",
+          "line": 22,
+          "text": "- RMA-0457 | 2026-11-02T14:20:00Z | node-02 | CX-7 carrier rev B s/n CX7B-0193 failed (no boot). Replaced with spare CX-7 rev C s/n CX7C-0021, vendor confirms drop-in compatible. Config restored from snapshot. | ops-4"
+        },
+        {
+          "role": "cause",
+          "mark": "F5_cfg",
+          "file": "config/incident/node-02.yaml",
+          "line": 25,
+          "text": "  gpio17: heartbeat_led   # status LED on J5 pin 11"
+        },
+        {
+          "role": "link",
+          "mark": "F5_rev",
+          "file": "config/incident/node-02.yaml",
+          "line": 5,
+          "text": "board_rev: C"
+        },
+        {
+          "role": "link",
+          "mark": "F5_pinout",
+          "file": "docs/schematics/CX-7_pinout.md",
+          "line": 15,
+          "text": "| 11 | GPIO17 (user) | GPIO17 / RS485_DE (UART2) |"
+        },
+        {
+          "role": "clause",
+          "mark": "F5_clause",
+          "file": "docs/datasheets/CX-7_carrier.md",
+          "line": 214,
+          "text": "C.3 Rev C pin change: J5 pin 11 (GPIO17), unused on rev B, drives the DE (driver enable) input of the UART2 RS-485 transceiver on rev C. Any device tree overlay or LED trigger that claims GPIO17 will toggle DE and corrupt RS-485 traffic on UART2. Remove such overlays before installing a rev C board."
+        },
+        {
+          "role": "symptom",
+          "mark": "F5_symptom",
+          "file": "logs/node-02/syslog.log",
+          "line": 1699,
+          "text": "2026-11-04T12:05:00.100Z node-02 meterd[905]: slave 0x11 reply discarded: short frame (5 of 9 bytes)"
+        },
+        {
+          "role": "symptom",
+          "mark": "F5_historian",
+          "file": "logs/node-09/syslog.log",
+          "line": 1700,
+          "text": "2026-11-04T12:40:00.800Z node-09 historian[3011]: series feeder_kwh: 37 samples missing from source 10.20.0.2 in last hour"
+        }
+      ]
+    }
+  ],
+  "red_herrings": [
+    {
+      "id": "RH1",
+      "node": "node-04",
+      "title": "EDAC correctable ECC errors on node-04 (3 in 72 h; the manual allows 20 per day)",
+      "terms": [
+        [
+          "edac",
+          "ecc",
+          "correctable"
+        ]
+      ],
+      "evidence": [
+        {
+          "role": "evidence",
+          "mark": "RH1_evidence",
+          "file": "logs/node-04/dmesg.log",
+          "line": 7,
+          "text": "[2026-11-02T06:14:00.000Z] EDAC MC0: 1 CE memory read error on DIMM0 (channel 0 page 0x3f2a1 offset 0x80 grain 32)"
+        },
+        {
+          "role": "clause",
+          "mark": "RH1_clause",
+          "file": "docs/datasheets/CX-7_carrier.md",
+          "line": 207,
+          "text": "8.2 Correctable errors (CE) are logged by EDAC. Up to 20 CE per day per board is within specification and needs no action. Replace the module only on any uncorrectable error (UE) or more than 20 CE in 24 h."
+        }
+      ]
+    },
+    {
+      "id": "RH2",
+      "node": "psu-a",
+      "title": "PSU channel A fan tachometer reads 0 RPM (zero-RPM mode below 35 C)",
+      "terms": [
+        [
+          "0 rpm",
+          "zero-rpm",
+          "zero rpm",
+          "tach",
+          "fan_rpm"
+        ]
+      ],
+      "evidence": [
+        {
+          "role": "evidence",
+          "mark": "RH2_evidence",
+          "file": "logs/psu/psu-a.csv",
+          "line": 1234,
+          "text": "2026-11-03T02:00:30Z,A,12.05,4.71,56.8,31.2,0"
+        },
+        {
+          "role": "clause",
+          "mark": "RH2_clause",
+          "file": "docs/datasheets/PS-1200_power_shelf.md",
+          "line": 245,
+          "text": "5.3 Zero-RPM mode: below 35 C inlet ambient the fans stop and the tachometer reports 0 RPM. This is normal operation and is not a fan failure; a fan fault is only indicated by FAN_FAULT in STATUS_WORD."
+        }
+      ]
+    },
+    {
+      "id": "RH3",
+      "node": "node-08",
+      "title": "node-08 eth1 link down and up every 6 h (switch maintenance-port power save)",
+      "terms": [
+        [
+          "eth1",
+          "link_down",
+          "link down",
+          "flap"
+        ]
+      ],
+      "evidence": [
+        {
+          "role": "evidence",
+          "mark": "RH3_evidence",
+          "file": "logs/node-08/links.jsonl",
+          "line": 16,
+          "text": "{\"ts\": \"2026-11-02T19:00:00Z\", \"node\": \"node-08\", \"iface\": \"eth1\", \"event\": \"link_down\"}"
+        },
+        {
+          "role": "clause",
+          "mark": "RH3_clause",
+          "file": "docs/manuals/SW-24P_switch.md",
+          "line": 184,
+          "text": "8.2 Ports in the maintenance VLAN with no LLDP neighbour are power-cycled every 6 hours by the port power-save scheduler. The attached host sees link down and link up within about 3 s. This is expected and needs no action."
+        }
+      ]
+    },
+    {
+      "id": "RH4",
+      "node": "node-09",
+      "title": "node-09 12 V rail alert at 11.44 V (rev A ADC reads 0.6 V low)",
+      "terms": [
+        [
+          "11.4",
+          "rail_12v",
+          "12 v",
+          "12v",
+          "adc"
+        ]
+      ],
+      "evidence": [
+        {
+          "role": "evidence",
+          "mark": "RH4_evidence",
+          "file": "logs/node-09/syslog.log",
+          "line": 354,
+          "text": "2026-11-02T12:00:05.435Z node-09 node-exporter[455]: alert rail_12v_low: 11.44 V below 11.5 V threshold"
+        },
+        {
+          "role": "evidence",
+          "mark": "RH4_rev",
+          "file": "config/incident/node-09.yaml",
+          "line": 5,
+          "text": "board_rev: A"
+        },
+        {
+          "role": "clause",
+          "mark": "RH4_clause",
+          "file": "docs/datasheets/EG-410_gateway.md",
+          "line": 208,
+          "text": "9.2 Board rev A only: ADC channel 3 (12 V input sense) reads 0.6 V low. True input voltage = reading + 0.6 V. Fixed on rev B. Do not act on 12 V readings from rev A boards without applying the offset."
+        }
+      ]
+    },
+    {
+      "id": "RH5",
+      "node": "node-01",
+      "title": "tsc marked unstable at boot on node-01 (expected on EG-410)",
+      "terms": [
+        [
+          "tsc",
+          "clocksource"
+        ]
+      ],
+      "evidence": [
+        {
+          "role": "evidence",
+          "mark": "RH5_evidence",
+          "file": "logs/node-01/dmesg.log",
+          "line": 14,
+          "text": "[2026-11-03T03:01:36.000Z] clocksource: timekeeping watchdog on CPU1: Marking clocksource 'tsc' as unstable because the skew is too large"
+        },
+        {
+          "role": "clause",
+          "mark": "RH5_clause",
+          "file": "docs/datasheets/EG-410_gateway.md",
+          "line": 207,
+          "text": "9.1 On every boot the kernel marks clocksource tsc as unstable and switches to arch_sys_counter. This is expected on this SoC and has no effect on timekeeping."
+        }
+      ]
+    },
+    {
+      "id": "RH6",
+      "node": "node-05",
+      "title": "i2c-2 NAK from 0x50 at boot on node-05 (EEPROM not fitted on SKU-B)",
+      "terms": [
+        [
+          "0x50",
+          "eeprom",
+          "i2c-2",
+          "i2c2"
+        ]
+      ],
+      "evidence": [
+        {
+          "role": "evidence",
+          "mark": "RH6_evidence",
+          "file": "logs/node-05/dmesg.log",
+          "line": 6,
+          "text": "[2026-11-02T00:00:06.000Z] i2c i2c-2: NAK from addr 0x50 during probe, no EEPROM"
+        },
+        {
+          "role": "clause",
+          "mark": "RH6_clause",
+          "file": "docs/datasheets/SH-20_sensor_hub.md",
+          "line": 171,
+          "text": "7.4 SKU-B units do not populate the configuration EEPROM at 0x50 on i2c2. The kernel probe reports a NAK from 0x50 at boot; this is expected and harmless on SKU-B."
+        }
+      ]
+    }
+  ]
+}

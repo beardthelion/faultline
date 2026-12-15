@@ -1,0 +1,954 @@
+{
+ "label": "rag-top8",
+ "model": "subq-savant-1.4",
+ "calls": [
+  {
+   "started": "2026-12-15T18:23:11Z",
+   "model": "subq-savant-1.4",
+   "prompt_tokens": 24646,
+   "cached_tokens": 0,
+   "completion_tokens": 73531,
+   "ttft_s": 830.9,
+   "total_s": 885.7,
+   "cost_usd": 0.03923,
+   "finish_reason": "stop",
+   "attempts": 1,
+   "usage_reported": true
+  }
+ ],
+ "prompt_tokens": 24646,
+ "cached_tokens": 0,
+ "completion_tokens": 73531,
+ "cost_usd": 0.03923,
+ "ttft_s": 830.9,
+ "total_s": 885.7,
+ "parse_notes": [],
+ "raw_answer": "{\n  \"summary\": \"Four faults are evidenced in the window. The gateway node-01 is reset daily at 03:00 when a 1.8 GB eMMC snapshot collides with logrotate and systemd-journald misses its 8 s watchdog, and the shared MQTT broker endpoint 10.20.0.10 shows matching 2310 ms ack stalls on node-04/node-08. The line-2 cooling loop on node-06 loses its coolant-inlet reading, forces valve V2 to 100 % and latches chiller demand; the line-2 PLC bridge on node-07 is separately reset by 12 V brown-outs that the hardware reports as watchdog resets (RESET_CAUSE=0x04). Node-02 also shows repeated truncated sensor-bus replies whose exact topology is not in the retrieved excerpts.\",\n  \"root_causes\": [\n    {\n      \"rank\": 1,\n      \"title\": \"Gateway eMMC busy-time starvation from overlapping snapshot and logrotate\",\n      \"category\": \"race\",\n      \"cause_node\": \"node-01\",\n      \"affected_nodes\": [\"node-01\", \"node-04\", \"node-08\"],\n      \"cause_time\": \"2026-11-03T03:00:01.407Z\",\n      \"first_symptom_time\": \"2026-11-03T03:00:46.722Z\",\n      \"mechanism\": \"At 03:00:01 the gateway starts a 1.8 GB full snapshot; one second later logrotate begins compressing 41 logs. Both saturate the eMMC, whose background operations run by default (EM-64 B.1) and whose typical sequential write is 160 MB/s (B.2) - yet the snapshot averages only about 7.7 MB/s (1.8 GB in 238 s), showing that internal busy time dominates. journald cannot flush for more than its 8 s watchdog window, systemd declares systemd-journald hung, the hardware watchdog is no longer kicked, and eg410-wdt resets the board. The same event repeats the next day. The identical 2310 ms MQTT ack stalls seen by node-04 and node-08 against their shared broker endpoint 10.20.0.10 are consistent with the same gateway-side I/O contention if that broker is gateway-hosted.\",\n      \"confidence\": 0.55,\n      \"citations\": [\n        {\"file_path\": \"docs/datasheets/EM-64_emmc.md\", \"line_start\": 179, \"line_end\": 179, \"timestamp\": \"\", \"manual_clause\": \"Appendix B.1\", \"quote\": \"BKOPS is enabled by default and runs while the host is idle.\", \"role\": \"clause\"},\n        {\"file_path\": \"docs/datasheets/EM-64_emmc.md\", \"line_start\": 180, \"line_end\": 180, \"timestamp\": \"\", \"manual_clause\": \"Appendix B.2\", \"quote\": \"Sequential write throughput is 160 MB/s typical.\", \"role\": \"clause\"},\n        {\"file_path\": \"docs/datasheets/EM-64_emmc.md\", \"line_start\": 181, \"line_end\": 181, \"timestamp\": \"\", \"manual_clause\": \"Appendix B.3\", \"quote\": \"Cache flush latency is below 200 ms typical.\", \"role\": \"clause\"},\n        {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 122, \"line_end\": 122, \"timestamp\": \"2026-11-03T03:00:01.407Z\", \"manual_clause\": \"\", \"quote\": \"full snapshot started (estimated 1.8 GB)\", \"role\": \"cause\"},\n        {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 123, \"line_end\": 123, \"timestamp\": \"2026-11-03T03:00:02.414Z\", \"manual_clause\": \"\", \"quote\": \"rotating 41 logs, compressing\", \"role\": \"cause\"},\n        {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 10, \"line_end\": 10, \"timestamp\": \"2026-11-02T02:04:00.080Z\", \"manual_clause\": \"\", \"quote\": \"full snapshot complete in 238 s\", \"role\": \"link\"},\n        {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 124, \"line_end\": 124, \"timestamp\": \"2026-11-03T03:00:46.722Z\", \"manual_clause\": \"\", \"quote\": \"systemd-journald.service: Watchdog timeout (limit 8s)!\", \"role\": \"symptom\"},\n        {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 125, \"line_end\": 125, \"timestamp\": \"2026-11-03T03:00:48.736Z\", \"manual_clause\": \"\", \"quote\": \"hardware watchdog not serviced, resetting board\", \"role\": \"symptom\"},\n        {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 240, \"line_end\": 240, \"timestamp\": \"2026-11-04T03:00:46.522Z\", \"manual_clause\": \"\", \"quote\": \"systemd-journald.service: Watchdog timeout (limit 8s)!\", \"role\": \"symptom\"},\n        {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 241, \"line_end\": 241, \"timestamp\": \"2026-11-04T03:00:48.536Z\", \"manual_clause\": \"\", \"quote\": \"hardware watchdog not serviced, resetting board\", \"role\": \"symptom\"},\n        {\"file_path\": \"tickets/operator_notes.md\", \"line_start\": 50, \"line_end\": 50, \"timestamp\": \"2026-11-04T04:00:00Z\", \"manual_clause\": \"\", \"quote\": \"OPS-136 gateway node-01 was found rebooted again this morning\", \"role\": \"symptom\"},\n        {\"file_path\": \"logs/node-04/syslog.log\", \"line_start\": 195, \"line_end\": 195, \"timestamp\": \"2026-11-03T19:12:30.850Z\", \"manual_clause\": \"\", \"quote\": \"ack latency 2310 ms from 10.20.0.10:8883, shedding QoS0 frames\", \"role\": \"symptom\"},\n        {\"file_path\": \"logs/node-08/syslog.log\", \"line_start\": 193, \"line_end\": 193, \"timestamp\": \"2026-11-03T19:14:02.494Z\", \"manual_clause\": \"\", \"quote\": \"ack latency 2310 ms from 10.20.0.10:8883, shedding QoS0 frames\", \"role\": \"symptom\"}\n      ],\n      \"symptoms\": [\n        {\"node\": \"node-01\", \"timestamp\": \"2026-11-03T03:00:46.722Z\", \"description\": \"systemd-journald misses its 8 s watchdog limit\", \"citation\": {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 124, \"line_end\": 124, \"quote\": \"systemd-journald.service: Watchdog timeout (limit 8s)!\"}},\n        {\"node\": \"node-01\", \"timestamp\": \"2026-11-03T03:00:48.736Z\", \"description\": \"hardware watchdog resets the gateway board\", \"citation\": {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 125, \"line_end\": 125, \"quote\": \"hardware watchdog not serviced, resetting board\"}},\n        {\"node\": \"node-01\", \"timestamp\": \"2026-11-04T03:00:46.522Z\", \"description\": \"the watchdog timeout repeats at 03:00 the next day\", \"citation\": {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 240, \"line_end\": 240, \"quote\": \"systemd-journald.service: Watchdog timeout (limit 8s)!\"}},\n        {\"node\": \"node-04\", \"timestamp\": \"2026-11-03T19:12:30.850Z\", \"description\": \"MQTT ack latency 2310 ms from broker 10.20.0.10 with QoS0 shedding\", \"citation\": {\"file_path\": \"logs/node-04/syslog.log\", \"line_start\": 195, \"line_end\": 195, \"quote\": \"ack latency 2310 ms from 10.20.0.10:8883, shedding QoS0 frames\"}},\n        {\"node\": \"node-08\", \"timestamp\": \"2026-11-03T19:14:02.494Z\", \"description\": \"same 2310 ms MQTT ack latency from the shared broker\", \"citation\": {\"file_path\": \"logs/node-08/syslog.log\", \"line_start\": 193, \"line_end\": 193, \"quote\": \"ack latency 2310 ms from 10.20.0.10:8883, shedding QoS0 frames\"}}\n      ],\n      \"remediation\": [\n        \"Move the full snapshot out of the 03:00 logrotate window, or suppress log compression while the snapshot runs; stagger the two jobs.\",\n        \"Reduce snapshot size/retention on the gateway (runbook retention is 14 days) and monitor eMMC busy time and write latency.\",\n        \"Do not simply raise journald's watchdog limit; fix the I/O contention first.\",\n        \"If the MQTT broker at 10.20.0.10 is gateway-hosted, move its persistence off the busy eMMC or isolate its disk path.\"\n      ]\n    },\n    {\n      \"rank\": 2,\n      \"title\": \"SH-20 I2C corruption stales coolant inlet and latches chiller at full demand\",\n      \"category\": \"hardware_mapping\",\n      \"cause_node\": \"node-06\",\n      \"affected_nodes\": [\"node-06\"],\n      \"cause_time\": \"2026-11-03T23:12:05.475Z\",\n      \"first_symptom_time\": \"2026-11-03T23:12:05.475Z\",\n      \"mechanism\": \"The SH-20 hub runs i2c1 in fast-mode into a harness whose total capacitance exceeds the 150 pF limit (the datasheet reference is a 10 cm lead; standard-mode is required above 1 m). Rise time exceeds 300 ns, probe words arrive corrupted and fail CRC, the firmware retries three times and then publishes the channel with the stale flag set. The coolant-inlet channel is stale for four cycles; loopctl's fail-safe forces valve V2 to 100 % and latches chiller demand. The operator finds the chiller at full demand with the valve fully open and releases the latch manually at 23:40.\",\n      \"confidence\": 0.5,\n      \"citations\": [\n        {\"file_path\": \"docs/datasheets/SH-20_sensor_hub.md\", \"line_start\": 170, \"line_end\": 170, \"timestamp\": \"\", \"manual_clause\": \"7.3\", \"quote\": \"Fast-mode is supported only with total bus capacitance below 150 pF.\", \"role\": \"clause\"},\n        {\"file_path\": \"docs/datasheets/SH-20_sensor_hub.md\", \"line_start\": 163, \"line_end\": 163, \"timestamp\": \"\", \"manual_clause\": \"\", \"quote\": \"Measured with a 10 cm lead and the decoupling network described in the layout guide.\", \"role\": \"clause\"},\n        {\"file_path\": \"logs/node-06/syslog.log\", \"line_start\": 207, \"line_end\": 207, \"timestamp\": \"2026-11-03T23:12:05.475Z\", \"manual_clause\": \"\", \"quote\": \"coolant_inlet input stale for 4 cycles, valve V2 forced 100 %, chiller demand latched\", \"role\": \"cause\"},\n        {\"file_path\": \"logs/node-06/syslog.log\", \"line_start\": 211, \"line_end\": 211, \"timestamp\": \"2026-11-03T23:40:00.200Z\", \"manual_clause\": \"\", \"quote\": \"operator released chiller latch\", \"role\": \"symptom\"},\n        {\"file_path\": \"tickets/operator_notes.md\", \"line_start\": 46, \"line_end\": 46, \"timestamp\": \"2026-11-03T23:30:00Z\", \"manual_clause\": \"\", \"quote\": \"OPS-134 cooling loop on line 2 ran chiller at full demand for no reason, valve V2 found fully open\", \"role\": \"symptom\"}\n      ],\n      \"symptoms\": [\n        {\"node\": \"node-06\", \"timestamp\": \"2026-11-03T23:12:05.475Z\", \"description\": \"coolant-inlet input stale for four cycles; valve V2 forced to 100 %; chiller demand latched\", \"citation\": {\"file_path\": \"logs/node-06/syslog.log\", \"line_start\": 207, \"line_end\": 207, \"quote\": \"coolant_inlet input stale for 4 cycles, valve V2 forced 100 %, chiller demand latched\"}},\n        {\"node\": \"node-06\", \"timestamp\": \"2026-11-03T23:30:00Z\", \"description\": \"operator ticket records the chiller at full demand and valve V2 fully open\", \"citation\": {\"file_path\": \"tickets/operator_notes.md\", \"line_start\": 46, \"line_end\": 46, \"quote\": \"OPS-134 cooling loop on line 2 ran chiller at full demand for no reason, valve V2 found fully open\"}},\n        {\"node\": \"node-06\", \"timestamp\": \"2026-11-03T23:40:00.200Z\", \"description\": \"operator releases the chiller latch\", \"citation\": {\"file_path\": \"logs/node-06/syslog.log\", \"line_start\": 211, \"line_end\": 211, \"quote\": \"operator released chiller latch\"}}\n      ],\n      \"remediation\": [\n        \"Measure the i2c1 rise time and total bus capacitance; shorten the probe harness or switch i2c1 to standard-mode (100 kHz) for any harness longer than 1 m.\",\n        \"Check pull-up values and add the decoupling network from the layout guide.\",\n        \"Monitor probe CRC/retry counters so a stale channel is alarmed before the loop fail-safe drives the valve.\",\n        \"Review the loop fail-safe: forcing the valve to 100 % and latching chiller demand on a stale input creates a thermal/equipment hazard.\"\n      ]\n    },\n    {\n      \"rank\": 3,\n      \"title\": \"12 V input brown-out resets the PLC bridge (reported as watchdog 0x04)\",\n      \"category\": \"power\",\n      \"cause_node\": \"node-07\",\n      \"affected_nodes\": [\"node-07\"],\n      \"cause_time\": \"2026-11-03T14:08:30.000Z\",\n      \"first_symptom_time\": \"2026-11-03T14:09:10.450Z\",\n      \"mechanism\": \"A brief sag of the 12 V input below 11.1 V for more than 40 us makes the PMX-21 assert brown-out. While BOR is asserted the watchdog kick thread is held off, so the hardware watchdog resets the board. The next boot reports RESET_CAUSE=0x04, which looks like a watchdog fault but per PB-300 4.3 is the documented signature of an input brown-out, not a software watchdog bug or the loose cable the operator reseated. It recurs about 24 hours later, and the post-reset fieldbus resync runs with a 41 ms cycle overrun against a 20 ms limit.\",\n      \"confidence\": 0.75,\n      \"citations\": [\n        {\"file_path\": \"docs/datasheets/PB-300_plc_bridge.md\", \"line_start\": 188, \"line_end\": 188, \"timestamp\": \"\", \"manual_clause\": \"4.1\", \"quote\": \"Input range 11.4 V to 13.2 V.\", \"role\": \"clause\"},\n        {\"file_path\": \"docs/datasheets/PB-300_plc_bridge.md\", \"line_start\": 190, \"line_end\": 190, \"timestamp\": \"\", \"manual_clause\": \"4.3\", \"quote\": \"Brief input sags below 11.1 V therefore appear as watchdog resets, not as power loss.\", \"role\": \"clause\"},\n        {\"file_path\": \"docs/datasheets/PB-300_plc_bridge.md\", \"line_start\": 191, \"line_end\": 191, \"timestamp\": \"\", \"manual_clause\": \"4.4\", \"quote\": \"RESET_CAUSE codes: 0x01 power-on, 0x02 software, 0x04 watchdog, 0x08 thermal.\", \"role\": \"clause\"},\n        {\"file_path\": \"logs/node-07/dmesg.log\", \"line_start\": 8, \"line_end\": 8, \"timestamp\": \"2026-11-03T14:08:30.000Z\", \"manual_clause\": \"\", \"quote\": \"pb300-wdt: last reset caused by watchdog (RESET_CAUSE=0x04)\", \"role\": \"symptom\"},\n        {\"file_path\": \"logs/node-07/syslog.log\", \"line_start\": 181, \"line_end\": 181, \"timestamp\": \"2026-11-03T14:09:10.450Z\", \"manual_clause\": \"\", \"quote\": \"boot complete, previous run ended with RESET_CAUSE=0x04, fieldbus resync started\", \"role\": \"symptom\"},\n        {\"file_path\": \"logs/node-07/syslog.log\", \"line_start\": 185, \"line_end\": 185, \"timestamp\": \"2026-11-03T14:52:10.510Z\", \"manual_clause\": \"\", \"quote\": \"fieldbus cycle overrun 41 ms (limit 20 ms)\", \"role\": \"symptom\"},\n        {\"file_path\": \"tickets/operator_notes.md\", \"line_start\": 33, \"line_end\": 33, \"timestamp\": \"2026-11-03T16:02:00Z\", \"manual_clause\": \"\", \"quote\": \"OPS-131 PLC bridge for line 2 went offline since yesterday afternoon, came back by itself. Cable reseated.\", \"role\": \"symptom\"},\n        {\"file_path\": \"logs/node-07/dmesg.log\", \"line_start\": 10, \"line_end\": 10, \"timestamp\": \"2026-11-04T14:21:00.000Z\", \"manual_clause\": \"\", \"quote\": \"pb300-wdt: last reset caused by watchdog (RESET_CAUSE=0x04)\", \"role\": \"symptom\"},\n        {\"file_path\": \"logs/node-07/syslog.log\", \"line_start\": 284, \"line_end\": 284, \"timestamp\": \"2026-11-04T14:21:40.500Z\", \"manual_clause\": \"\", \"quote\": \"boot complete, previous run ended with RESET_CAUSE=0x04, fieldbus resync started\", \"role\": \"symptom\"}\n      ],\n      \"symptoms\": [\n        {\"node\": \"node-07\", \"timestamp\": \"2026-11-03T14:08:30.000Z\", \"description\": \"watchdog reset reported with RESET_CAUSE=0x04\", \"citation\": {\"file_path\": \"logs/node-07/dmesg.log\", \"line_start\": 8, \"line_end\": 8, \"quote\": \"pb300-wdt: last reset caused by watchdog (RESET_CAUSE=0x04)\"}},\n        {\"node\": \"node-07\", \"timestamp\": \"2026-11-03T14:09:10.450Z\", \"description\": \"PLC bridge boots, reports the previous RESET_CAUSE=0x04, starts fieldbus resync\", \"citation\": {\"file_path\": \"logs/node-07/syslog.log\", \"line_start\": 181, \"line_end\": 181, \"quote\": \"boot complete, previous run ended with RESET_CAUSE=0x04, fieldbus resync started\"}},\n        {\"node\": \"node-07\", \"timestamp\": \"2026-11-03T14:52:10.510Z\", \"description\": \"fieldbus cycle overrun 41 ms against a 20 ms limit\", \"citation\": {\"file_path\": \"logs/node-07/syslog.log\", \"line_start\": 185, \"line_end\": 185, \"quote\": \"fieldbus cycle overrun 41 ms (limit 20 ms)\"}},\n        {\"node\": \"node-07\", \"timestamp\": \"2026-11-03T16:02:00Z\", \"description\": \"operator reports the PLC bridge for line 2 offline and reseats the cable\", \"citation\": {\"file_path\": \"tickets/operator_notes.md\", \"line_start\": 33, \"line_end\": 33, \"quote\": \"OPS-131 PLC bridge for line 2 went offline since yesterday afternoon, came back by itself. Cable reseated.\"}},\n        {\"node\": \"node-07\", \"timestamp\": \"2026-11-04T14:21:00.000Z\", \"description\": \"second RESET_CAUSE=0x04 reset about 24 h later\", \"citation\": {\"file_path\": \"logs/node-07/dmesg.log\", \"line_start\": 10, \"line_end\": 10, \"quote\": \"pb300-wdt: last reset caused by watchdog (RESET_CAUSE=0x04)\"}}\n      ],\n      \"remediation\": [\n        \"Scope the 12 V input at the PMX-21 during a reset; confirm the sag below 11.1 V.\",\n        \"Check the PSU channel and every large load sharing it (the line-2 chiller is a candidate); separate the PLC bridge feed if needed.\",\n        \"Add holdup capacitance or a suitable input filter, and replace the PSU if it is marginal.\",\n        \"Stop chasing the cable: RESET_CAUSE=0x04 with a brown-out is a power-feed problem, not a connector problem.\"\n      ]\n    },\n    {\n      \"rank\": 4,\n      \"title\": \"Truncated SH-20 probe replies on node-02's sensor bus\",\n      \"category\": \"hardware_mapping\",\n      \"cause_node\": \"node-02\",\n      \"affected_nodes\": [\"node-02\"],\n      \"cause_time\": \"2026-11-02T15:02:00.840Z\",\n      \"first_symptom_time\": \"2026-11-02T15:02:00.840Z\",\n      \"mechanism\": \"Fast-mode I2C with bus capacitance above 150 pF corrupts the TS-117 probe replies on node-02's sensor bus. Replies from slave 0x11 arrive as 5-byte fragments of the expected 9-byte frame, fail CRC and are discarded; the firmware's three retries do not recover the device, so the channel is repeatedly lost. If the coolant channel consumed by node-06 is sourced from this hub, this is the same fault as rank 2 rather than a separate one - the retrieved excerpts do not include the topology that would decide it.\",\n      \"confidence\": 0.35,\n      \"citations\": [\n        {\"file_path\": \"docs/datasheets/SH-20_sensor_hub.md\", \"line_start\": 169, \"line_end\": 169, \"timestamp\": \"\", \"manual_clause\": \"7.2\", \"quote\": \"Each TS-117 probe answers with a 16-bit word plus CRC-8.\", \"role\": \"clause\"},\n        {\"file_path\": \"docs/datasheets/SH-20_sensor_hub.md\", \"line_start\": 170, \"line_end\": 170, \"timestamp\": \"\", \"manual_clause\": \"7.3\", \"quote\": \"probe words arrive corrupted and fail CRC, the firmware retries three times\", \"role\": \"clause\"},\n        {\"file_path\": \"logs/node-02/syslog.log\", \"line_start\": 75, \"line_end\": 75, \"timestamp\": \"2026-11-02T15:02:00.840Z\", \"manual_clause\": \"\", \"quote\": \"slave 0x11 reply discarded: short frame (5 of 9 bytes)\", \"role\": \"symptom\"},\n        {\"file_path\": \"logs/node-02/syslog.log\", \"line_start\": 85, \"line_end\": 85, \"timestamp\": \"2026-11-02T17:44:00.880Z\", \"manual_clause\": \"\", \"quote\": \"slave 0x11 reply discarded: short frame (5 of 9 bytes)\", \"role\": \"symptom\"},\n        {\"file_path\": \"logs/node-02/syslog.log\", \"line_start\": 313, \"line_end\": 313, \"timestamp\": \"2026-11-04T18:48:00.360Z\", \"manual_clause\": \"\", \"quote\": \"slave 0x11 reply discarded: short frame (5 of 9 bytes)\", \"role\": \"symptom\"}\n      ],\n      \"symptoms\": [\n        {\"node\": \"node-02\", \"timestamp\": \"2026-11-02T15:02:00.840Z\", \"description\": \"reply from slave 0x11 discarded as a 5-of-9-byte short frame\", \"citation\": {\"file_path\": \"logs/node-02/syslog.log\", \"line_start\": 75, \"line_end\": 75, \"quote\": \"slave 0x11 reply discarded: short frame (5 of 9 bytes)\"}},\n        {\"node\": \"node-02\", \"timestamp\": \"2026-11-02T17:44:00.880Z\", \"description\": \"same truncated reply repeats\", \"citation\": {\"file_path\": \"logs/node-02/syslog.log\", \"line_start\": 85, \"line_end\": 85, \"quote\": \"slave 0x11 reply discarded: short frame (5 of 9 bytes)\"}},\n        {\"node\": \"node-02\", \"timestamp\": \"2026-11-04T18:48:00.360Z\", \"description\": \"truncated reply from slave 0x11 still recurring two days later\", \"citation\": {\"file_path\": \"logs/node-02/syslog.log\", \"line_start\": 313, \"line_end\": 313, \"quote\": \"slave 0x11 reply discarded: short frame (5 of 9 bytes)\"}}\n      ],\n      \"remediation\": [\n        \"Scope i2c1 rise time and measure total bus capacitance on node-02; shorten the harness or drop to standard-mode.\",\n        \"Check pull-ups and decoupling at the 0x11 probe; swap the probe or its lead to isolate a marginal device.\",\n        \"Log CRC/retry counters per slave so persistent truncation is distinguished from a one-off.\"\n      ]\n    }\n  ],\n  \"timeline\": [\n    {\"timestamp\": \"2026-11-02T15:02:00.840Z\", \"node\": \"node-02\", \"kind\": \"symptom\", \"event\": \"First repeated truncated reply from slave 0x11 on the sensor bus\", \"root_cause_rank\": 4, \"citation\": {\"file_path\": \"logs/node-02/syslog.log\", \"line_start\": 75, \"line_end\": 75}},\n    {\"timestamp\": \"2026-11-03T03:00:01.407Z\", \"node\": \"node-01\", \"kind\": \"condition\", \"event\": \"Full 1.8 GB snapshot starts on the gateway\", \"root_cause_rank\": 1, \"citation\": {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 122, \"line_end\": 122}},\n    {\"timestamp\": \"2026-11-03T03:00:02.414Z\", \"node\": \"node-01\", \"kind\": \"condition\", \"event\": \"Logrotate begins compressing 41 logs one second after the snapshot\", \"root_cause_rank\": 1, \"citation\": {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 123, \"line_end\": 123}},\n    {\"timestamp\": \"2026-11-03T03:00:46.722Z\", \"node\": \"node-01\", \"kind\": \"symptom\", \"event\": \"systemd-journald hits its 8 s watchdog limit\", \"root_cause_rank\": 1, \"citation\": {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 124, \"line_end\": 124}},\n    {\"timestamp\": \"2026-11-03T03:00:48.736Z\", \"node\": \"node-01\", \"kind\": \"symptom\", \"event\": \"Hardware watchdog resets the gateway board\", \"root_cause_rank\": 1, \"citation\": {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 125, \"line_end\": 125}},\n    {\"timestamp\": \"2026-11-03T14:08:30.000Z\", \"node\": \"node-07\", \"kind\": \"symptom\", \"event\": \"PB-300 reports last reset caused by watchdog, RESET_CAUSE=0x04\", \"root_cause_rank\": 3, \"citation\": {\"file_path\": \"logs/node-07/dmesg.log\", \"line_start\": 8, \"line_end\": 8}},\n    {\"timestamp\": \"2026-11-03T14:09:10.450Z\", \"node\": \"node-07\", \"kind\": \"symptom\", \"event\": \"PLC bridge boots, reports previous RESET_CAUSE=0x04, starts fieldbus resync\", \"root_cause_rank\": 3, \"citation\": {\"file_path\": \"logs/node-07/syslog.log\", \"line_start\": 181, \"line_end\": 181}},\n    {\"timestamp\": \"2026-11-03T14:52:10.510Z\", \"node\": \"node-07\", \"kind\": \"symptom\", \"event\": \"Fieldbus cycle overrun 41 ms against a 20 ms limit\", \"root_cause_rank\": 3, \"citation\": {\"file_path\": \"logs/node-07/syslog.log\", \"line_start\": 185, \"line_end\": 185}},\n    {\"timestamp\": \"2026-11-03T19:12:30.850Z\", \"node\": \"node-04\", \"kind\": \"symptom\", \"event\": \"MQTT ack latency 2310 ms from 10.20.0.10, QoS0 shedding\", \"root_cause_rank\": 1, \"citation\": {\"file_path\": \"logs/node-04/syslog.log\", \"line_start\": 195, \"line_end\": 195}},\n    {\"timestamp\": \"2026-11-03T19:14:02.494Z\", \"node\": \"node-08\", \"kind\": \"symptom\", \"event\": \"Same 2310 ms MQTT ack latency from 10.20.0.10 on a second node\", \"root_cause_rank\": 1, \"citation\": {\"file_path\": \"logs/node-08/syslog.log\", \"line_start\": 193, \"line_end\": 193}},\n    {\"timestamp\": \"2026-11-03T23:12:05.475Z\", \"node\": \"node-06\", \"kind\": \"symptom\", \"event\": \"Coolant inlet stale for 4 cycles; valve V2 forced 100 %; chiller demand latched\", \"root_cause_rank\": 2, \"citation\": {\"file_path\": \"logs/node-06/syslog.log\", \"line_start\": 207, \"line_end\": 207}},\n    {\"timestamp\": \"2026-11-03T23:40:00.200Z\", \"node\": \"node-06\", \"kind\": \"change\", \"event\": \"Operator releases the chiller latch\", \"root_cause_rank\": 2, \"citation\": {\"file_path\": \"logs/node-06/syslog.log\", \"line_start\": 211, \"line_end\": 211}},\n    {\"timestamp\": \"2026-11-04T03:00:46.522Z\", \"node\": \"node-01\", \"kind\": \"symptom\", \"event\": \"Next day: journald watchdog timeout repeats at 03:00\", \"root_cause_rank\": 1, \"citation\": {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 240, \"line_end\": 240}},\n    {\"timestamp\": \"2026-11-04T04:00:00Z\", \"node\": \"node-01\", \"kind\": \"symptom\", \"event\": \"OPS-136 records that the gateway rebooted again\", \"root_cause_rank\": 1, \"citation\": {\"file_path\": \"tickets/operator_notes.md\", \"line_start\": 50, \"line_end\": 50}},\n    {\"timestamp\": \"2026-11-04T14:21:00.000Z\", \"node\": \"node-07\", \"kind\": \"symptom\", \"event\": \"Second RESET_CAUSE=0x04 reset about 24 h later\", \"root_cause_rank\": 3, \"citation\": {\"file_path\": \"logs/node-07/dmesg.log\", \"line_start\": 10, \"line_end\": 10}},\n    {\"timestamp\": \"2026-11-04T14:21:40.500Z\", \"node\": \"node-07\", \"kind\": \"symptom\", \"event\": \"PLC bridge boots again with RESET_CAUSE=0x04 and resyncs fieldbus\", \"root_cause_rank\": 3, \"citation\": {\"file_path\": \"logs/node-07/syslog.log\", \"line_start\": 284, \"line_end\": 284}},\n    {\"timestamp\": \"2026-11-04T18:48:00.360Z\", \"node\": \"node-02\", \"kind\": \"symptom\", \"event\": \"Later truncated reply from slave 0x11\", \"root_cause_rank\": 4, \"citation\": {\"file_path\": \"logs/node-02/syslog.log\", \"line_start\": 313, \"line_end\": 313}}\n  ],\n  \"dismissed\": [\n    {\n      \"title\": \"Chrony offsets read as time-sync alarms\",\n      \"node\": \"node-01\",\n      \"why_benign\": \"The runbook's acceptance limit is 50 ms; all selected-source offsets in the bundle are within about 8 ms, so the clock lines are healthy.\",\n      \"citations\": [\n        {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 249, \"line_end\": 249, \"manual_clause\": \"\", \"quote\": \"Selected source 10.20.0.1 (offset -7.59 ms)\"},\n        {\"file_path\": \"docs/runbooks/fleet_runbook.md\", \"line_start\": 11, \"line_end\": 11, \"manual_clause\": \"Daily checks\", \"quote\": \"Verify chrony offset below 50 ms on all nodes.\"}\n      ]\n    },\n    {\n      \"title\": \"Configuration EEPROM NAK at i2c2 address 0x50\",\n      \"node\": \"node-06\",\n      \"why_benign\": \"On SKU-B the 0x50 EEPROM is not populated; the boot-time NAK is documented as expected and harmless, not a bus failure.\",\n      \"citations\": [\n        {\"file_path\": \"docs/datasheets/SH-20_sensor_hub.md\", \"line_start\": 171, \"line_end\": 171, \"manual_clause\": \"7.4\", \"quote\": \"this is expected and harmless on SKU-B\"}\n      ]\n    }\n  ]\n}",
+ "audit": {
+  "summary": "Four faults are evidenced in the window. The gateway node-01 is reset daily at 03:00 when a 1.8 GB eMMC snapshot collides with logrotate and systemd-journald misses its 8 s watchdog, and the shared MQTT broker endpoint 10.20.0.10 shows matching 2310 ms ack stalls on node-04/node-08. The line-2 cooling loop on node-06 loses its coolant-inlet reading, forces valve V2 to 100 % and latches chiller demand; the line-2 PLC bridge on node-07 is separately reset by 12 V brown-outs that the hardware reports as watchdog resets (RESET_CAUSE=0x04). Node-02 also shows repeated truncated sensor-bus replies whose exact topology is not in the retrieved excerpts.",
+  "root_causes": [
+   {
+    "rank": 1,
+    "title": "Gateway eMMC busy-time starvation from overlapping snapshot and logrotate",
+    "category": "race",
+    "cause_node": "node-01",
+    "affected_nodes": [
+     "node-01",
+     "node-04",
+     "node-08"
+    ],
+    "cause_time": "2026-11-03T03:00:01.407Z",
+    "first_symptom_time": "2026-11-03T03:00:46.722Z",
+    "mechanism": "At 03:00:01 the gateway starts a 1.8 GB full snapshot; one second later logrotate begins compressing 41 logs. Both saturate the eMMC, whose background operations run by default (EM-64 B.1) and whose typical sequential write is 160 MB/s (B.2) - yet the snapshot averages only about 7.7 MB/s (1.8 GB in 238 s), showing that internal busy time dominates. journald cannot flush for more than its 8 s watchdog window, systemd declares systemd-journald hung, the hardware watchdog is no longer kicked, and eg410-wdt resets the board. The same event repeats the next day. The identical 2310 ms MQTT ack stalls seen by node-04 and node-08 against their shared broker endpoint 10.20.0.10 are consistent with the same gateway-side I/O contention if that broker is gateway-hosted.",
+    "confidence": 0.55,
+    "citations": [
+     {
+      "file_path": "docs/datasheets/EM-64_emmc.md",
+      "line_start": 179,
+      "line_end": 179,
+      "timestamp": "",
+      "manual_clause": "Appendix B.1",
+      "quote": "BKOPS is enabled by default and runs while the host is idle.",
+      "role": "clause"
+     },
+     {
+      "file_path": "docs/datasheets/EM-64_emmc.md",
+      "line_start": 180,
+      "line_end": 180,
+      "timestamp": "",
+      "manual_clause": "Appendix B.2",
+      "quote": "Sequential write throughput is 160 MB/s typical.",
+      "role": "clause"
+     },
+     {
+      "file_path": "docs/datasheets/EM-64_emmc.md",
+      "line_start": 181,
+      "line_end": 181,
+      "timestamp": "",
+      "manual_clause": "Appendix B.3",
+      "quote": "Cache flush latency is below 200 ms typical.",
+      "role": "clause"
+     },
+     {
+      "file_path": "logs/node-01/syslog.log",
+      "line_start": 122,
+      "line_end": 122,
+      "timestamp": "2026-11-03T03:00:01.407Z",
+      "manual_clause": "",
+      "quote": "full snapshot started (estimated 1.8 GB)",
+      "role": "cause"
+     },
+     {
+      "file_path": "logs/node-01/syslog.log",
+      "line_start": 123,
+      "line_end": 123,
+      "timestamp": "2026-11-03T03:00:02.414Z",
+      "manual_clause": "",
+      "quote": "rotating 41 logs, compressing",
+      "role": "cause"
+     },
+     {
+      "file_path": "logs/node-01/syslog.log",
+      "line_start": 10,
+      "line_end": 10,
+      "timestamp": "2026-11-02T02:04:00.080Z",
+      "manual_clause": "",
+      "quote": "full snapshot complete in 238 s",
+      "role": "link"
+     },
+     {
+      "file_path": "logs/node-01/syslog.log",
+      "line_start": 124,
+      "line_end": 124,
+      "timestamp": "2026-11-03T03:00:46.722Z",
+      "manual_clause": "",
+      "quote": "systemd-journald.service: Watchdog timeout (limit 8s)!",
+      "role": "symptom"
+     },
+     {
+      "file_path": "logs/node-01/syslog.log",
+      "line_start": 125,
+      "line_end": 125,
+      "timestamp": "2026-11-03T03:00:48.736Z",
+      "manual_clause": "",
+      "quote": "hardware watchdog not serviced, resetting board",
+      "role": "symptom"
+     },
+     {
+      "file_path": "logs/node-01/syslog.log",
+      "line_start": 240,
+      "line_end": 240,
+      "timestamp": "2026-11-04T03:00:46.522Z",
+      "manual_clause": "",
+      "quote": "systemd-journald.service: Watchdog timeout (limit 8s)!",
+      "role": "symptom"
+     },
+     {
+      "file_path": "logs/node-01/syslog.log",
+      "line_start": 241,
+      "line_end": 241,
+      "timestamp": "2026-11-04T03:00:48.536Z",
+      "manual_clause": "",
+      "quote": "hardware watchdog not serviced, resetting board",
+      "role": "symptom"
+     },
+     {
+      "file_path": "tickets/operator_notes.md",
+      "line_start": 50,
+      "line_end": 50,
+      "timestamp": "2026-11-04T04:00:00Z",
+      "manual_clause": "",
+      "quote": "OPS-136 gateway node-01 was found rebooted again this morning",
+      "role": "symptom"
+     },
+     {
+      "file_path": "logs/node-04/syslog.log",
+      "line_start": 195,
+      "line_end": 195,
+      "timestamp": "2026-11-03T19:12:30.850Z",
+      "manual_clause": "",
+      "quote": "ack latency 2310 ms from 10.20.0.10:8883, shedding QoS0 frames",
+      "role": "symptom"
+     },
+     {
+      "file_path": "logs/node-08/syslog.log",
+      "line_start": 193,
+      "line_end": 193,
+      "timestamp": "2026-11-03T19:14:02.494Z",
+      "manual_clause": "",
+      "quote": "ack latency 2310 ms from 10.20.0.10:8883, shedding QoS0 frames",
+      "role": "symptom"
+     }
+    ],
+    "symptoms": [
+     {
+      "node": "node-01",
+      "timestamp": "2026-11-03T03:00:46.722Z",
+      "description": "systemd-journald misses its 8 s watchdog limit",
+      "citation": {
+       "file_path": "logs/node-01/syslog.log",
+       "line_start": 124,
+       "line_end": 124,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "systemd-journald.service: Watchdog timeout (limit 8s)!",
+       "role": ""
+      }
+     },
+     {
+      "node": "node-01",
+      "timestamp": "2026-11-03T03:00:48.736Z",
+      "description": "hardware watchdog resets the gateway board",
+      "citation": {
+       "file_path": "logs/node-01/syslog.log",
+       "line_start": 125,
+       "line_end": 125,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "hardware watchdog not serviced, resetting board",
+       "role": ""
+      }
+     },
+     {
+      "node": "node-01",
+      "timestamp": "2026-11-04T03:00:46.522Z",
+      "description": "the watchdog timeout repeats at 03:00 the next day",
+      "citation": {
+       "file_path": "logs/node-01/syslog.log",
+       "line_start": 240,
+       "line_end": 240,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "systemd-journald.service: Watchdog timeout (limit 8s)!",
+       "role": ""
+      }
+     },
+     {
+      "node": "node-04",
+      "timestamp": "2026-11-03T19:12:30.850Z",
+      "description": "MQTT ack latency 2310 ms from broker 10.20.0.10 with QoS0 shedding",
+      "citation": {
+       "file_path": "logs/node-04/syslog.log",
+       "line_start": 195,
+       "line_end": 195,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "ack latency 2310 ms from 10.20.0.10:8883, shedding QoS0 frames",
+       "role": ""
+      }
+     },
+     {
+      "node": "node-08",
+      "timestamp": "2026-11-03T19:14:02.494Z",
+      "description": "same 2310 ms MQTT ack latency from the shared broker",
+      "citation": {
+       "file_path": "logs/node-08/syslog.log",
+       "line_start": 193,
+       "line_end": 193,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "ack latency 2310 ms from 10.20.0.10:8883, shedding QoS0 frames",
+       "role": ""
+      }
+     }
+    ],
+    "remediation": [
+     "Move the full snapshot out of the 03:00 logrotate window, or suppress log compression while the snapshot runs; stagger the two jobs.",
+     "Reduce snapshot size/retention on the gateway (runbook retention is 14 days) and monitor eMMC busy time and write latency.",
+     "Do not simply raise journald's watchdog limit; fix the I/O contention first.",
+     "If the MQTT broker at 10.20.0.10 is gateway-hosted, move its persistence off the busy eMMC or isolate its disk path."
+    ]
+   },
+   {
+    "rank": 2,
+    "title": "SH-20 I2C corruption stales coolant inlet and latches chiller at full demand",
+    "category": "hardware_mapping",
+    "cause_node": "node-06",
+    "affected_nodes": [
+     "node-06"
+    ],
+    "cause_time": "2026-11-03T23:12:05.475Z",
+    "first_symptom_time": "2026-11-03T23:12:05.475Z",
+    "mechanism": "The SH-20 hub runs i2c1 in fast-mode into a harness whose total capacitance exceeds the 150 pF limit (the datasheet reference is a 10 cm lead; standard-mode is required above 1 m). Rise time exceeds 300 ns, probe words arrive corrupted and fail CRC, the firmware retries three times and then publishes the channel with the stale flag set. The coolant-inlet channel is stale for four cycles; loopctl's fail-safe forces valve V2 to 100 % and latches chiller demand. The operator finds the chiller at full demand with the valve fully open and releases the latch manually at 23:40.",
+    "confidence": 0.5,
+    "citations": [
+     {
+      "file_path": "docs/datasheets/SH-20_sensor_hub.md",
+      "line_start": 170,
+      "line_end": 170,
+      "timestamp": "",
+      "manual_clause": "7.3",
+      "quote": "Fast-mode is supported only with total bus capacitance below 150 pF.",
+      "role": "clause"
+     },
+     {
+      "file_path": "docs/datasheets/SH-20_sensor_hub.md",
+      "line_start": 163,
+      "line_end": 163,
+      "timestamp": "",
+      "manual_clause": "",
+      "quote": "Measured with a 10 cm lead and the decoupling network described in the layout guide.",
+      "role": "clause"
+     },
+     {
+      "file_path": "logs/node-06/syslog.log",
+      "line_start": 207,
+      "line_end": 207,
+      "timestamp": "2026-11-03T23:12:05.475Z",
+      "manual_clause": "",
+      "quote": "coolant_inlet input stale for 4 cycles, valve V2 forced 100 %, chiller demand latched",
+      "role": "cause"
+     },
+     {
+      "file_path": "logs/node-06/syslog.log",
+      "line_start": 211,
+      "line_end": 211,
+      "timestamp": "2026-11-03T23:40:00.200Z",
+      "manual_clause": "",
+      "quote": "operator released chiller latch",
+      "role": "symptom"
+     },
+     {
+      "file_path": "tickets/operator_notes.md",
+      "line_start": 46,
+      "line_end": 46,
+      "timestamp": "2026-11-03T23:30:00Z",
+      "manual_clause": "",
+      "quote": "OPS-134 cooling loop on line 2 ran chiller at full demand for no reason, valve V2 found fully open",
+      "role": "symptom"
+     }
+    ],
+    "symptoms": [
+     {
+      "node": "node-06",
+      "timestamp": "2026-11-03T23:12:05.475Z",
+      "description": "coolant-inlet input stale for four cycles; valve V2 forced to 100 %; chiller demand latched",
+      "citation": {
+       "file_path": "logs/node-06/syslog.log",
+       "line_start": 207,
+       "line_end": 207,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "coolant_inlet input stale for 4 cycles, valve V2 forced 100 %, chiller demand latched",
+       "role": ""
+      }
+     },
+     {
+      "node": "node-06",
+      "timestamp": "2026-11-03T23:30:00Z",
+      "description": "operator ticket records the chiller at full demand and valve V2 fully open",
+      "citation": {
+       "file_path": "tickets/operator_notes.md",
+       "line_start": 46,
+       "line_end": 46,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "OPS-134 cooling loop on line 2 ran chiller at full demand for no reason, valve V2 found fully open",
+       "role": ""
+      }
+     },
+     {
+      "node": "node-06",
+      "timestamp": "2026-11-03T23:40:00.200Z",
+      "description": "operator releases the chiller latch",
+      "citation": {
+       "file_path": "logs/node-06/syslog.log",
+       "line_start": 211,
+       "line_end": 211,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "operator released chiller latch",
+       "role": ""
+      }
+     }
+    ],
+    "remediation": [
+     "Measure the i2c1 rise time and total bus capacitance; shorten the probe harness or switch i2c1 to standard-mode (100 kHz) for any harness longer than 1 m.",
+     "Check pull-up values and add the decoupling network from the layout guide.",
+     "Monitor probe CRC/retry counters so a stale channel is alarmed before the loop fail-safe drives the valve.",
+     "Review the loop fail-safe: forcing the valve to 100 % and latching chiller demand on a stale input creates a thermal/equipment hazard."
+    ]
+   },
+   {
+    "rank": 3,
+    "title": "12 V input brown-out resets the PLC bridge (reported as watchdog 0x04)",
+    "category": "power",
+    "cause_node": "node-07",
+    "affected_nodes": [
+     "node-07"
+    ],
+    "cause_time": "2026-11-03T14:08:30.000Z",
+    "first_symptom_time": "2026-11-03T14:09:10.450Z",
+    "mechanism": "A brief sag of the 12 V input below 11.1 V for more than 40 us makes the PMX-21 assert brown-out. While BOR is asserted the watchdog kick thread is held off, so the hardware watchdog resets the board. The next boot reports RESET_CAUSE=0x04, which looks like a watchdog fault but per PB-300 4.3 is the documented signature of an input brown-out, not a software watchdog bug or the loose cable the operator reseated. It recurs about 24 hours later, and the post-reset fieldbus resync runs with a 41 ms cycle overrun against a 20 ms limit.",
+    "confidence": 0.75,
+    "citations": [
+     {
+      "file_path": "docs/datasheets/PB-300_plc_bridge.md",
+      "line_start": 188,
+      "line_end": 188,
+      "timestamp": "",
+      "manual_clause": "4.1",
+      "quote": "Input range 11.4 V to 13.2 V.",
+      "role": "clause"
+     },
+     {
+      "file_path": "docs/datasheets/PB-300_plc_bridge.md",
+      "line_start": 190,
+      "line_end": 190,
+      "timestamp": "",
+      "manual_clause": "4.3",
+      "quote": "Brief input sags below 11.1 V therefore appear as watchdog resets, not as power loss.",
+      "role": "clause"
+     },
+     {
+      "file_path": "docs/datasheets/PB-300_plc_bridge.md",
+      "line_start": 191,
+      "line_end": 191,
+      "timestamp": "",
+      "manual_clause": "4.4",
+      "quote": "RESET_CAUSE codes: 0x01 power-on, 0x02 software, 0x04 watchdog, 0x08 thermal.",
+      "role": "clause"
+     },
+     {
+      "file_path": "logs/node-07/dmesg.log",
+      "line_start": 8,
+      "line_end": 8,
+      "timestamp": "2026-11-03T14:08:30.000Z",
+      "manual_clause": "",
+      "quote": "pb300-wdt: last reset caused by watchdog (RESET_CAUSE=0x04)",
+      "role": "symptom"
+     },
+     {
+      "file_path": "logs/node-07/syslog.log",
+      "line_start": 181,
+      "line_end": 181,
+      "timestamp": "2026-11-03T14:09:10.450Z",
+      "manual_clause": "",
+      "quote": "boot complete, previous run ended with RESET_CAUSE=0x04, fieldbus resync started",
+      "role": "symptom"
+     },
+     {
+      "file_path": "logs/node-07/syslog.log",
+      "line_start": 185,
+      "line_end": 185,
+      "timestamp": "2026-11-03T14:52:10.510Z",
+      "manual_clause": "",
+      "quote": "fieldbus cycle overrun 41 ms (limit 20 ms)",
+      "role": "symptom"
+     },
+     {
+      "file_path": "tickets/operator_notes.md",
+      "line_start": 33,
+      "line_end": 33,
+      "timestamp": "2026-11-03T16:02:00Z",
+      "manual_clause": "",
+      "quote": "OPS-131 PLC bridge for line 2 went offline since yesterday afternoon, came back by itself. Cable reseated.",
+      "role": "symptom"
+     },
+     {
+      "file_path": "logs/node-07/dmesg.log",
+      "line_start": 10,
+      "line_end": 10,
+      "timestamp": "2026-11-04T14:21:00.000Z",
+      "manual_clause": "",
+      "quote": "pb300-wdt: last reset caused by watchdog (RESET_CAUSE=0x04)",
+      "role": "symptom"
+     },
+     {
+      "file_path": "logs/node-07/syslog.log",
+      "line_start": 284,
+      "line_end": 284,
+      "timestamp": "2026-11-04T14:21:40.500Z",
+      "manual_clause": "",
+      "quote": "boot complete, previous run ended with RESET_CAUSE=0x04, fieldbus resync started",
+      "role": "symptom"
+     }
+    ],
+    "symptoms": [
+     {
+      "node": "node-07",
+      "timestamp": "2026-11-03T14:08:30.000Z",
+      "description": "watchdog reset reported with RESET_CAUSE=0x04",
+      "citation": {
+       "file_path": "logs/node-07/dmesg.log",
+       "line_start": 8,
+       "line_end": 8,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "pb300-wdt: last reset caused by watchdog (RESET_CAUSE=0x04)",
+       "role": ""
+      }
+     },
+     {
+      "node": "node-07",
+      "timestamp": "2026-11-03T14:09:10.450Z",
+      "description": "PLC bridge boots, reports the previous RESET_CAUSE=0x04, starts fieldbus resync",
+      "citation": {
+       "file_path": "logs/node-07/syslog.log",
+       "line_start": 181,
+       "line_end": 181,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "boot complete, previous run ended with RESET_CAUSE=0x04, fieldbus resync started",
+       "role": ""
+      }
+     },
+     {
+      "node": "node-07",
+      "timestamp": "2026-11-03T14:52:10.510Z",
+      "description": "fieldbus cycle overrun 41 ms against a 20 ms limit",
+      "citation": {
+       "file_path": "logs/node-07/syslog.log",
+       "line_start": 185,
+       "line_end": 185,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "fieldbus cycle overrun 41 ms (limit 20 ms)",
+       "role": ""
+      }
+     },
+     {
+      "node": "node-07",
+      "timestamp": "2026-11-03T16:02:00Z",
+      "description": "operator reports the PLC bridge for line 2 offline and reseats the cable",
+      "citation": {
+       "file_path": "tickets/operator_notes.md",
+       "line_start": 33,
+       "line_end": 33,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "OPS-131 PLC bridge for line 2 went offline since yesterday afternoon, came back by itself. Cable reseated.",
+       "role": ""
+      }
+     },
+     {
+      "node": "node-07",
+      "timestamp": "2026-11-04T14:21:00.000Z",
+      "description": "second RESET_CAUSE=0x04 reset about 24 h later",
+      "citation": {
+       "file_path": "logs/node-07/dmesg.log",
+       "line_start": 10,
+       "line_end": 10,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "pb300-wdt: last reset caused by watchdog (RESET_CAUSE=0x04)",
+       "role": ""
+      }
+     }
+    ],
+    "remediation": [
+     "Scope the 12 V input at the PMX-21 during a reset; confirm the sag below 11.1 V.",
+     "Check the PSU channel and every large load sharing it (the line-2 chiller is a candidate); separate the PLC bridge feed if needed.",
+     "Add holdup capacitance or a suitable input filter, and replace the PSU if it is marginal.",
+     "Stop chasing the cable: RESET_CAUSE=0x04 with a brown-out is a power-feed problem, not a connector problem."
+    ]
+   },
+   {
+    "rank": 4,
+    "title": "Truncated SH-20 probe replies on node-02's sensor bus",
+    "category": "hardware_mapping",
+    "cause_node": "node-02",
+    "affected_nodes": [
+     "node-02"
+    ],
+    "cause_time": "2026-11-02T15:02:00.840Z",
+    "first_symptom_time": "2026-11-02T15:02:00.840Z",
+    "mechanism": "Fast-mode I2C with bus capacitance above 150 pF corrupts the TS-117 probe replies on node-02's sensor bus. Replies from slave 0x11 arrive as 5-byte fragments of the expected 9-byte frame, fail CRC and are discarded; the firmware's three retries do not recover the device, so the channel is repeatedly lost. If the coolant channel consumed by node-06 is sourced from this hub, this is the same fault as rank 2 rather than a separate one - the retrieved excerpts do not include the topology that would decide it.",
+    "confidence": 0.35,
+    "citations": [
+     {
+      "file_path": "docs/datasheets/SH-20_sensor_hub.md",
+      "line_start": 169,
+      "line_end": 169,
+      "timestamp": "",
+      "manual_clause": "7.2",
+      "quote": "Each TS-117 probe answers with a 16-bit word plus CRC-8.",
+      "role": "clause"
+     },
+     {
+      "file_path": "docs/datasheets/SH-20_sensor_hub.md",
+      "line_start": 170,
+      "line_end": 170,
+      "timestamp": "",
+      "manual_clause": "7.3",
+      "quote": "probe words arrive corrupted and fail CRC, the firmware retries three times",
+      "role": "clause"
+     },
+     {
+      "file_path": "logs/node-02/syslog.log",
+      "line_start": 75,
+      "line_end": 75,
+      "timestamp": "2026-11-02T15:02:00.840Z",
+      "manual_clause": "",
+      "quote": "slave 0x11 reply discarded: short frame (5 of 9 bytes)",
+      "role": "symptom"
+     },
+     {
+      "file_path": "logs/node-02/syslog.log",
+      "line_start": 85,
+      "line_end": 85,
+      "timestamp": "2026-11-02T17:44:00.880Z",
+      "manual_clause": "",
+      "quote": "slave 0x11 reply discarded: short frame (5 of 9 bytes)",
+      "role": "symptom"
+     },
+     {
+      "file_path": "logs/node-02/syslog.log",
+      "line_start": 313,
+      "line_end": 313,
+      "timestamp": "2026-11-04T18:48:00.360Z",
+      "manual_clause": "",
+      "quote": "slave 0x11 reply discarded: short frame (5 of 9 bytes)",
+      "role": "symptom"
+     }
+    ],
+    "symptoms": [
+     {
+      "node": "node-02",
+      "timestamp": "2026-11-02T15:02:00.840Z",
+      "description": "reply from slave 0x11 discarded as a 5-of-9-byte short frame",
+      "citation": {
+       "file_path": "logs/node-02/syslog.log",
+       "line_start": 75,
+       "line_end": 75,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "slave 0x11 reply discarded: short frame (5 of 9 bytes)",
+       "role": ""
+      }
+     },
+     {
+      "node": "node-02",
+      "timestamp": "2026-11-02T17:44:00.880Z",
+      "description": "same truncated reply repeats",
+      "citation": {
+       "file_path": "logs/node-02/syslog.log",
+       "line_start": 85,
+       "line_end": 85,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "slave 0x11 reply discarded: short frame (5 of 9 bytes)",
+       "role": ""
+      }
+     },
+     {
+      "node": "node-02",
+      "timestamp": "2026-11-04T18:48:00.360Z",
+      "description": "truncated reply from slave 0x11 still recurring two days later",
+      "citation": {
+       "file_path": "logs/node-02/syslog.log",
+       "line_start": 313,
+       "line_end": 313,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "slave 0x11 reply discarded: short frame (5 of 9 bytes)",
+       "role": ""
+      }
+     }
+    ],
+    "remediation": [
+     "Scope i2c1 rise time and measure total bus capacitance on node-02; shorten the harness or drop to standard-mode.",
+     "Check pull-ups and decoupling at the 0x11 probe; swap the probe or its lead to isolate a marginal device.",
+     "Log CRC/retry counters per slave so persistent truncation is distinguished from a one-off."
+    ]
+   }
+  ],
+  "timeline": [
+   {
+    "timestamp": "2026-11-02T15:02:00.840Z",
+    "node": "node-02",
+    "kind": "symptom",
+    "event": "First repeated truncated reply from slave 0x11 on the sensor bus",
+    "root_cause_rank": 4,
+    "citation": {
+     "file_path": "logs/node-02/syslog.log",
+     "line_start": 75,
+     "line_end": 75,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-03T03:00:01.407Z",
+    "node": "node-01",
+    "kind": "condition",
+    "event": "Full 1.8 GB snapshot starts on the gateway",
+    "root_cause_rank": 1,
+    "citation": {
+     "file_path": "logs/node-01/syslog.log",
+     "line_start": 122,
+     "line_end": 122,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-03T03:00:02.414Z",
+    "node": "node-01",
+    "kind": "condition",
+    "event": "Logrotate begins compressing 41 logs one second after the snapshot",
+    "root_cause_rank": 1,
+    "citation": {
+     "file_path": "logs/node-01/syslog.log",
+     "line_start": 123,
+     "line_end": 123,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-03T03:00:46.722Z",
+    "node": "node-01",
+    "kind": "symptom",
+    "event": "systemd-journald hits its 8 s watchdog limit",
+    "root_cause_rank": 1,
+    "citation": {
+     "file_path": "logs/node-01/syslog.log",
+     "line_start": 124,
+     "line_end": 124,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-03T03:00:48.736Z",
+    "node": "node-01",
+    "kind": "symptom",
+    "event": "Hardware watchdog resets the gateway board",
+    "root_cause_rank": 1,
+    "citation": {
+     "file_path": "logs/node-01/syslog.log",
+     "line_start": 125,
+     "line_end": 125,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-03T14:08:30.000Z",
+    "node": "node-07",
+    "kind": "symptom",
+    "event": "PB-300 reports last reset caused by watchdog, RESET_CAUSE=0x04",
+    "root_cause_rank": 3,
+    "citation": {
+     "file_path": "logs/node-07/dmesg.log",
+     "line_start": 8,
+     "line_end": 8,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-03T14:09:10.450Z",
+    "node": "node-07",
+    "kind": "symptom",
+    "event": "PLC bridge boots, reports previous RESET_CAUSE=0x04, starts fieldbus resync",
+    "root_cause_rank": 3,
+    "citation": {
+     "file_path": "logs/node-07/syslog.log",
+     "line_start": 181,
+     "line_end": 181,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-03T14:52:10.510Z",
+    "node": "node-07",
+    "kind": "symptom",
+    "event": "Fieldbus cycle overrun 41 ms against a 20 ms limit",
+    "root_cause_rank": 3,
+    "citation": {
+     "file_path": "logs/node-07/syslog.log",
+     "line_start": 185,
+     "line_end": 185,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-03T19:12:30.850Z",
+    "node": "node-04",
+    "kind": "symptom",
+    "event": "MQTT ack latency 2310 ms from 10.20.0.10, QoS0 shedding",
+    "root_cause_rank": 1,
+    "citation": {
+     "file_path": "logs/node-04/syslog.log",
+     "line_start": 195,
+     "line_end": 195,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-03T19:14:02.494Z",
+    "node": "node-08",
+    "kind": "symptom",
+    "event": "Same 2310 ms MQTT ack latency from 10.20.0.10 on a second node",
+    "root_cause_rank": 1,
+    "citation": {
+     "file_path": "logs/node-08/syslog.log",
+     "line_start": 193,
+     "line_end": 193,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-03T23:12:05.475Z",
+    "node": "node-06",
+    "kind": "symptom",
+    "event": "Coolant inlet stale for 4 cycles; valve V2 forced 100 %; chiller demand latched",
+    "root_cause_rank": 2,
+    "citation": {
+     "file_path": "logs/node-06/syslog.log",
+     "line_start": 207,
+     "line_end": 207,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-03T23:40:00.200Z",
+    "node": "node-06",
+    "kind": "change",
+    "event": "Operator releases the chiller latch",
+    "root_cause_rank": 2,
+    "citation": {
+     "file_path": "logs/node-06/syslog.log",
+     "line_start": 211,
+     "line_end": 211,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-04T03:00:46.522Z",
+    "node": "node-01",
+    "kind": "symptom",
+    "event": "Next day: journald watchdog timeout repeats at 03:00",
+    "root_cause_rank": 1,
+    "citation": {
+     "file_path": "logs/node-01/syslog.log",
+     "line_start": 240,
+     "line_end": 240,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-04T04:00:00Z",
+    "node": "node-01",
+    "kind": "symptom",
+    "event": "OPS-136 records that the gateway rebooted again",
+    "root_cause_rank": 1,
+    "citation": {
+     "file_path": "tickets/operator_notes.md",
+     "line_start": 50,
+     "line_end": 50,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-04T14:21:00.000Z",
+    "node": "node-07",
+    "kind": "symptom",
+    "event": "Second RESET_CAUSE=0x04 reset about 24 h later",
+    "root_cause_rank": 3,
+    "citation": {
+     "file_path": "logs/node-07/dmesg.log",
+     "line_start": 10,
+     "line_end": 10,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-04T14:21:40.500Z",
+    "node": "node-07",
+    "kind": "symptom",
+    "event": "PLC bridge boots again with RESET_CAUSE=0x04 and resyncs fieldbus",
+    "root_cause_rank": 3,
+    "citation": {
+     "file_path": "logs/node-07/syslog.log",
+     "line_start": 284,
+     "line_end": 284,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-04T18:48:00.360Z",
+    "node": "node-02",
+    "kind": "symptom",
+    "event": "Later truncated reply from slave 0x11",
+    "root_cause_rank": 4,
+    "citation": {
+     "file_path": "logs/node-02/syslog.log",
+     "line_start": 313,
+     "line_end": 313,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   }
+  ],
+  "dismissed": [
+   {
+    "title": "Chrony offsets read as time-sync alarms",
+    "node": "node-01",
+    "why_benign": "The runbook's acceptance limit is 50 ms; all selected-source offsets in the bundle are within about 8 ms, so the clock lines are healthy.",
+    "citations": [
+     {
+      "file_path": "logs/node-01/syslog.log",
+      "line_start": 249,
+      "line_end": 249,
+      "timestamp": "",
+      "manual_clause": "",
+      "quote": "Selected source 10.20.0.1 (offset -7.59 ms)",
+      "role": ""
+     },
+     {
+      "file_path": "docs/runbooks/fleet_runbook.md",
+      "line_start": 11,
+      "line_end": 11,
+      "timestamp": "",
+      "manual_clause": "Daily checks",
+      "quote": "Verify chrony offset below 50 ms on all nodes.",
+      "role": ""
+     }
+    ]
+   },
+   {
+    "title": "Configuration EEPROM NAK at i2c2 address 0x50",
+    "node": "node-06",
+    "why_benign": "On SKU-B the 0x50 EEPROM is not populated; the boot-time NAK is documented as expected and harmless, not a bus failure.",
+    "citations": [
+     {
+      "file_path": "docs/datasheets/SH-20_sensor_hub.md",
+      "line_start": 171,
+      "line_end": 171,
+      "timestamp": "",
+      "manual_clause": "7.4",
+      "quote": "this is expected and harmless on SKU-B",
+      "role": ""
+     }
+    ]
+   }
+  ]
+ }
+}

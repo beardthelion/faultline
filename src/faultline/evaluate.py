@@ -210,6 +210,17 @@ def report_markdown(ev: dict) -> str:
         if s["missed"]:
             L.append(f"Missed: {', '.join(s['missed'])}.")
             L.append("")
+    if ev.get("repeat_runs"):
+        L.append("## Repeated full-context runs (same bundle, same prompt)")
+        L.append("")
+        L.append("| file | found | partial | findings | red herrings flagged | citations resolve | evidence cited | prompt / cached / output | first token / total | cost |")
+        L.append("|---|---|---|---|---|---|---|---|---|---|")
+        for r in ev["repeat_runs"]:
+            L.append(f"| {r['file']} | {r['faults_found']}/5 | {r['faults_partial']} {' '.join(r['faults_partial_ids'])} | {r['findings']} | "
+                     f"{r['red_herring_false_positives']}/6 | {r['citations_valid']}/{r['citations_total']} | "
+                     f"{r['ground_truth_evidence_cited']}/{r['ground_truth_evidence_total']} | {r['prompt_tokens']:,} / {r['cached_tokens']:,} / "
+                     f"{r['completion_tokens']:,} | {r['ttft_s']} s / {r['total_s']} s | \x24{r['cost_usd']:.4f} |")
+        L.append("")
     return "\n".join(L) + "\n"
 
 

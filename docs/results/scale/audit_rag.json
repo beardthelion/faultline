@@ -1,0 +1,844 @@
+{
+ "label": "rag-top8",
+ "model": "subq-savant-1.4",
+ "calls": [
+  {
+   "started": "2026-12-15T18:48:32Z",
+   "model": "subq-savant-1.4",
+   "prompt_tokens": 23842,
+   "cached_tokens": 0,
+   "completion_tokens": 39400,
+   "ttft_s": 448.6,
+   "total_s": 568.3,
+   "cost_usd": 0.02208,
+   "finish_reason": "stop",
+   "attempts": 1,
+   "usage_reported": true
+  }
+ ],
+ "prompt_tokens": 23842,
+ "cached_tokens": 0,
+ "completion_tokens": 39400,
+ "cost_usd": 0.02208,
+ "ttft_s": 448.6,
+ "total_s": 568.3,
+ "parse_notes": [],
+ "raw_answer": "{\n  \"summary\": \"Three independent root causes were found: a snapshotd cron moved into the logrotate hour on the node-01 gateway, which starved journald's 8 s watchdog and caused two hardware watchdog reboots; 12 V input sags on node-07's PB-300 PLC bridge, which the PMX-21 reports as RESET_CAUSE=0x04 watchdog resets; and corrupted I2C probe words on node-06, which published a stale coolant-inlet value and latched the chiller at full demand. Each is tied to a documented limit (the 8 s watchdog, PB-300 \u00a74.3 brown-out behavior, and SH-20 \u00a77.3 fast-mode bus-capacitance behavior). Other recurring messages are benign under the cited documents, while the shared broker ack-latency events on node-04/node-08 and the node-02 Modbus short frames have no broker/peer node or documented limit in the bundle and are not classified.\",\n  \"root_causes\": [\n    {\n      \"rank\": 1,\n      \"title\": \"Snapshot cron moved into the logrotate hour, starving journald's 8 s watchdog on node-01\",\n      \"category\": \"config_drift\",\n      \"cause_node\": \"node-01\",\n      \"affected_nodes\": [\"node-01\"],\n      \"cause_time\": \"2026-11-03T03:00:00Z\",\n      \"first_symptom_time\": \"2026-11-03T03:00:46.722Z\",\n      \"mechanism\": \"The baseline cron ran 'snapshotd --full' at 02:00, clear of the 03:00 logrotate job. The incident config runs it at 03:00, the same minute as 'logrotate --force /etc/logrotate.conf'. On 2026-11-04 the full 1.8 GB snapshot started at 03:00:01 and logrotate began rotating and compressing 41 logs at 03:00:02. Both are heavy eMMC writers, and the EM-64 performs background operations while the host is idle with finite write throughput (Appendix B, B.1-B.2). journald was blocked long enough to miss its 8 s watchdog (timeout_s: 8), and the EG-410 hardware watchdog, no longer serviced, reset the board 44 s after the cron collision; the same 03:00 pattern occurred on 2026-11-03.\",\n      \"confidence\": 0.9,\n      \"citations\": [\n        {\"file_path\": \"config/baseline/node-01.yaml\", \"line_start\": 24, \"line_end\": 24, \"timestamp\": \"\", \"manual_clause\": \"\", \"quote\": \"0 2 * * * snapshotd --full\", \"role\": \"cause\"},\n        {\"file_path\": \"config/incident/node-01.yaml\", \"line_start\": 24, \"line_end\": 24, \"timestamp\": \"\", \"manual_clause\": \"\", \"quote\": \"0 3 * * * snapshotd --full\", \"role\": \"cause\"},\n        {\"file_path\": \"config/incident/node-01.yaml\", \"line_start\": 23, \"line_end\": 23, \"timestamp\": \"\", \"manual_clause\": \"\", \"quote\": \"0 3 * * * logrotate --force /etc/logrotate.conf\", \"role\": \"link\"},\n        {\"file_path\": \"config/incident/node-01.yaml\", \"line_start\": 12, \"line_end\": 12, \"timestamp\": \"\", \"manual_clause\": \"\", \"quote\": \"timeout_s: 8\", \"role\": \"clause\"},\n        {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 783, \"line_end\": 783, \"timestamp\": \"2026-11-03T03:00:46.722Z\", \"manual_clause\": \"\", \"quote\": \"systemd-journald.service: Watchdog timeout (limit 8s)!\", \"role\": \"symptom\"},\n        {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 784, \"line_end\": 784, \"timestamp\": \"2026-11-03T03:00:48.736Z\", \"manual_clause\": \"\", \"quote\": \"hardware watchdog not serviced, resetting board\", \"role\": \"symptom\"},\n        {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 1429, \"line_end\": 1429, \"timestamp\": \"2026-11-04T03:00:01.207Z\", \"manual_clause\": \"\", \"quote\": \"full snapshot started (estimated 1.8 GB)\", \"role\": \"link\"},\n        {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 1430, \"line_end\": 1430, \"timestamp\": \"2026-11-04T03:00:02.214Z\", \"manual_clause\": \"\", \"quote\": \"rotating 41 logs, compressing\", \"role\": \"link\"},\n        {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 1431, \"line_end\": 1431, \"timestamp\": \"2026-11-04T03:00:46.522Z\", \"manual_clause\": \"\", \"quote\": \"systemd-journald.service: Watchdog timeout (limit 8s)!\", \"role\": \"symptom\"},\n        {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 1432, \"line_end\": 1432, \"timestamp\": \"2026-11-04T03:00:48.536Z\", \"manual_clause\": \"\", \"quote\": \"hardware watchdog not serviced, resetting board\", \"role\": \"symptom\"},\n        {\"file_path\": \"docs/datasheets/EM-64_emmc.md\", \"line_start\": 179, \"line_end\": 181, \"timestamp\": \"\", \"manual_clause\": \"Appendix B, B.1-B.3\", \"quote\": \"BKOPS is enabled by default and runs while the host is idle.\", \"role\": \"link\"},\n        {\"file_path\": \"tickets/operator_notes.md\", \"line_start\": 50, \"line_end\": 50, \"timestamp\": \"2026-11-04T04:00:00Z\", \"manual_clause\": \"\", \"quote\": \"OPS-136 gateway node-01 was found rebooted again this morning\", \"role\": \"symptom\"},\n        {\"file_path\": \"docs/runbooks/fleet_runbook.md\", \"line_start\": 14, \"line_end\": 14, \"timestamp\": \"\", \"manual_clause\": \"\u00a71\", \"quote\": \"Escalate to tier 2 after two unexplained reboots of the same node in 24 h.\", \"role\": \"clause\"}\n      ],\n      \"symptoms\": [\n        {\"node\": \"node-01\", \"timestamp\": \"2026-11-03T03:00:48.736Z\", \"description\": \"Hardware watchdog reset after journald missed its 8 s watchdog during the 03:00 logrotate window.\", \"citation\": {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 784, \"line_end\": 784, \"quote\": \"hardware watchdog not serviced, resetting board\"}},\n        {\"node\": \"node-01\", \"timestamp\": \"2026-11-04T03:00:48.536Z\", \"description\": \"Second hardware watchdog reset, 44 s after the full snapshot and logrotate both started at 03:00.\", \"citation\": {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 1432, \"line_end\": 1432, \"quote\": \"hardware watchdog not serviced, resetting board\"}},\n        {\"node\": \"node-01\", \"timestamp\": \"2026-11-04T04:00:00Z\", \"description\": \"Operator records that the gateway was found rebooted again.\", \"citation\": {\"file_path\": \"tickets/operator_notes.md\", \"line_start\": 50, \"line_end\": 50, \"quote\": \"OPS-136 gateway node-01 was found rebooted again this morning\"}}\n      ],\n      \"remediation\": [\n        \"Move the snapshotd cron back to 02:00, or to another hour that never overlaps the 03:00 logrotate job, and stagger other eMMC-heavy cron jobs.\",\n        \"Serialize snapshot and logrotate with a shared lock or systemd timer dependencies, and run them with ionice/nice.\",\n        \"Keep the 8 s watchdog but add monitoring for journald watchdog misses and eMMC I/O latency.\",\n        \"Verify no further reboots for 24 h before closing the ticket, per runbook \u00a71.\"\n      ]\n    },\n    {\n      \"rank\": 2,\n      \"title\": \"Input voltage sag on the PB-300 bridge trips the watchdog and reports RESET_CAUSE=0x04\",\n      \"category\": \"power\",\n      \"cause_node\": \"node-07\",\n      \"affected_nodes\": [\"node-07\"],\n      \"cause_time\": \"2026-11-03T14:08:30Z\",\n      \"first_symptom_time\": \"2026-11-03T14:08:30Z\",\n      \"mechanism\": \"The PB-300's recommended input range is 11.4 V to 13.2 V. \u00a74.3 documents that the PMX-21 asserts BOR when VIN falls below 11.1 V for more than 40 us; while BOR is asserted the watchdog kick thread is held off, and if BOR overlaps a kick interval the hardware watchdog resets the board with RESET_CAUSE=0x04. Thus the reported 0x04 watchdog resets on node-07 are the documented signature of brief input sags, not a software hang. The resets occurred on 2026-11-03 and again 2026-11-04, each followed by a boot with fieldbus resync, and the operator noted the line 2 PLC bridge had gone offline and reseated the cable.\",\n      \"confidence\": 0.72,\n      \"citations\": [\n        {\"file_path\": \"docs/datasheets/PB-300_plc_bridge.md\", \"line_start\": 188, \"line_end\": 188, \"timestamp\": \"\", \"manual_clause\": \"4.1\", \"quote\": \"Input range 11.4 V to 13.2 V.\", \"role\": \"clause\"},\n        {\"file_path\": \"docs/datasheets/PB-300_plc_bridge.md\", \"line_start\": 190, \"line_end\": 190, \"timestamp\": \"\", \"manual_clause\": \"4.3\", \"quote\": \"Brown-out: the PMX-21 asserts BOR when VIN falls below 11.1 V for more than 40 us.\", \"role\": \"clause\"},\n        {\"file_path\": \"docs/datasheets/PB-300_plc_bridge.md\", \"line_start\": 191, \"line_end\": 191, \"timestamp\": \"\", \"manual_clause\": \"4.4\", \"quote\": \"RESET_CAUSE codes: 0x01 power-on, 0x02 software, 0x04 watchdog, 0x08 thermal.\", \"role\": \"clause\"},\n        {\"file_path\": \"logs/node-07/dmesg.log\", \"line_start\": 15, \"line_end\": 15, \"timestamp\": \"2026-11-03T14:08:30.000Z\", \"manual_clause\": \"\", \"quote\": \"pb300-wdt: last reset caused by watchdog (RESET_CAUSE=0x04)\", \"role\": \"symptom\"},\n        {\"file_path\": \"logs/node-07/dmesg.log\", \"line_start\": 19, \"line_end\": 19, \"timestamp\": \"2026-11-04T14:21:00.000Z\", \"manual_clause\": \"\", \"quote\": \"pb300-wdt: last reset caused by watchdog (RESET_CAUSE=0x04)\", \"role\": \"symptom\"},\n        {\"file_path\": \"logs/node-07/syslog.log\", \"line_start\": 1056, \"line_end\": 1056, \"timestamp\": \"2026-11-03T14:09:10.450Z\", \"manual_clause\": \"\", \"quote\": \"boot complete, previous run ended with RESET_CAUSE=0x04, fieldbus resync started\", \"role\": \"symptom\"},\n        {\"file_path\": \"logs/node-07/syslog.log\", \"line_start\": 1779, \"line_end\": 1779, \"timestamp\": \"2026-11-04T14:21:40.500Z\", \"manual_clause\": \"\", \"quote\": \"boot complete, previous run ended with RESET_CAUSE=0x04, fieldbus resync started\", \"role\": \"symptom\"},\n        {\"file_path\": \"tickets/operator_notes.md\", \"line_start\": 33, \"line_end\": 33, \"timestamp\": \"2026-11-03T16:02:00Z\", \"manual_clause\": \"\", \"quote\": \"OPS-131 PLC bridge for line 2 went offline since yesterday afternoon, came back by itself. Cable reseated.\", \"role\": \"symptom\"}\n      ],\n      \"symptoms\": [\n        {\"node\": \"node-07\", \"timestamp\": \"2026-11-03T14:08:30Z\", \"description\": \"PB-300 reports RESET_CAUSE=0x04, the documented presentation of an input brown-out.\", \"citation\": {\"file_path\": \"logs/node-07/dmesg.log\", \"line_start\": 15, \"line_end\": 15, \"quote\": \"pb300-wdt: last reset caused by watchdog (RESET_CAUSE=0x04)\"}},\n        {\"node\": \"node-07\", \"timestamp\": \"2026-11-03T14:09:10.450Z\", \"description\": \"PLC bridge boots and resynchronises the fieldbus after the reset.\", \"citation\": {\"file_path\": \"logs/node-07/syslog.log\", \"line_start\": 1056, \"line_end\": 1056, \"quote\": \"boot complete, previous run ended with RESET_CAUSE=0x04, fieldbus resync started\"}},\n        {\"node\": \"node-07\", \"timestamp\": \"2026-11-04T14:21:00Z\", \"description\": \"Second PB-300 RESET_CAUSE=0x04 reset roughly 24 h later.\", \"citation\": {\"file_path\": \"logs/node-07/dmesg.log\", \"line_start\": 19, \"line_end\": 19, \"quote\": \"pb300-wdt: last reset caused by watchdog (RESET_CAUSE=0x04)\"}},\n        {\"node\": \"node-07\", \"timestamp\": \"2026-11-03T16:02:00Z\", \"description\": \"Operator notes the line 2 PLC bridge had gone offline and reseats the cable.\", \"citation\": {\"file_path\": \"tickets/operator_notes.md\", \"line_start\": 33, \"line_end\": 33, \"quote\": \"OPS-131 PLC bridge for line 2 went offline since yesterday afternoon, came back by itself. Cable reseated.\"}}\n      ],\n      \"remediation\": [\n        \"Measure VIN at the PB-300 input under load and confirm it stays within 11.4 V to 13.2 V and never sags below 11.1 V.\",\n        \"Inspect and reseat the 12 V feed and connector; replace a marginal PSU or cable and add bulk capacitance or a UPS if load steps cause the sag.\",\n        \"Do not power-cycle the PSU channel without notifying the line lead, per runbook \u00a72.\",\n        \"After repair, confirm dmesg no longer reports RESET_CAUSE=0x04 across at least one full duty cycle.\"\n      ]\n    },\n    {\n      \"rank\": 3,\n      \"title\": \"Corrupted I2C probe words publish a stale coolant inlet and latch chiller demand on node-06\",\n      \"category\": \"other\",\n      \"cause_node\": \"node-06\",\n      \"affected_nodes\": [\"node-06\"],\n      \"cause_time\": \"2026-11-03T23:12:05.475Z\",\n      \"first_symptom_time\": \"2026-11-03T23:12:05.475Z\",\n      \"mechanism\": \"Each TS-117 probe answers with a 16-bit word plus CRC-8 (\u00a77.2). SH-20 \u00a77.3 states that fast-mode I2C is only supported with total bus capacitance below 150 pF; above that the rise time exceeds 300 ns, probe words arrive corrupted and fail CRC, the firmware retries three times and then publishes the channel with the stale flag set, and standard-mode should be used for harnesses longer than 1 m. The coolant_inlet channel therefore went stale, and loopctl forced valve V2 to 100 % and latched chiller demand instead of treating the stale reading as an alarm. The operator later found valve V2 fully open and the chiller at full demand for no reason.\",\n      \"confidence\": 0.58,\n      \"citations\": [\n        {\"file_path\": \"docs/datasheets/SH-20_sensor_hub.md\", \"line_start\": 169, \"line_end\": 169, \"timestamp\": \"\", \"manual_clause\": \"7.2\", \"quote\": \"Each TS-117 probe answers with a 16-bit word plus CRC-8.\", \"role\": \"clause\"},\n        {\"file_path\": \"docs/datasheets/SH-20_sensor_hub.md\", \"line_start\": 170, \"line_end\": 170, \"timestamp\": \"\", \"manual_clause\": \"7.3\", \"quote\": \"Fast-mode is supported only with total bus capacitance below 150 pF.\", \"role\": \"clause\"},\n        {\"file_path\": \"docs/datasheets/SH-20_sensor_hub.md\", \"line_start\": 170, \"line_end\": 170, \"timestamp\": \"\", \"manual_clause\": \"7.3\", \"quote\": \"probe words arrive corrupted and fail CRC, the firmware retries three times and then publishes the channel with the stale flag set\", \"role\": \"clause\"},\n        {\"file_path\": \"docs/datasheets/SH-20_sensor_hub.md\", \"line_start\": 170, \"line_end\": 170, \"timestamp\": \"\", \"manual_clause\": \"7.3\", \"quote\": \"Use standard-mode for harnesses longer than 1 m.\", \"role\": \"clause\"},\n        {\"file_path\": \"logs/node-06/syslog.log\", \"line_start\": 1339, \"line_end\": 1339, \"timestamp\": \"2026-11-03T23:12:05.475Z\", \"manual_clause\": \"\", \"quote\": \"coolant_inlet input stale for 4 cycles, valve V2 forced 100 %, chiller demand latched\", \"role\": \"symptom\"},\n        {\"file_path\": \"tickets/operator_notes.md\", \"line_start\": 46, \"line_end\": 46, \"timestamp\": \"2026-11-03T23:30:00Z\", \"manual_clause\": \"\", \"quote\": \"OPS-134 cooling loop on line 2 ran chiller at full demand for no reason, valve V2 found fully open\", \"role\": \"symptom\"}\n      ],\n      \"symptoms\": [\n        {\"node\": \"node-06\", \"timestamp\": \"2026-11-03T23:12:05.475Z\", \"description\": \"Stale coolant-inlet input forces valve V2 to 100 % and latches chiller demand.\", \"citation\": {\"file_path\": \"logs/node-06/syslog.log\", \"line_start\": 1339, \"line_end\": 1339, \"quote\": \"coolant_inlet input stale for 4 cycles, valve V2 forced 100 %, chiller demand latched\"}},\n        {\"node\": \"node-06\", \"timestamp\": \"2026-11-03T23:30:00Z\", \"description\": \"Operator finds valve V2 fully open and the chiller running at full demand for no reason.\", \"citation\": {\"file_path\": \"tickets/operator_notes.md\", \"line_start\": 46, \"line_end\": 46, \"quote\": \"OPS-134 cooling loop on line 2 ran chiller at full demand for no reason, valve V2 found fully open\"}}\n      ],\n      \"remediation\": [\n        \"Run i2c1 in standard-mode (100 kHz) for harnesses longer than 1 m, per SH-20 \u00a77.3, or shorten and shield the harness.\",\n        \"Measure total bus capacitance and pull-ups; add a bus buffer or isolator if the capacitance cannot be reduced below 150 pF.\",\n        \"Change loopctl to alarm on the stale flag instead of forcing valve V2 to 100 %, and add an independent over-temperature or flow trip.\",\n        \"Monitor TS-117 CRC error counters and stale-flag events per channel.\"\n      ]\n    }\n  ],\n  \"timeline\": [\n    {\"timestamp\": \"2026-11-01T22:00:00Z\", \"node\": \"node-01\", \"kind\": \"condition\", \"event\": \"Baseline capture shows snapshotd at 02:00, clear of the 03:00 logrotate job.\", \"root_cause_rank\": 1, \"citation\": {\"file_path\": \"config/baseline/node-01.yaml\", \"line_start\": 24, \"line_end\": 24}},\n    {\"timestamp\": \"2026-11-03T03:00:00Z\", \"node\": \"node-01\", \"kind\": \"change\", \"event\": \"snapshotd is now scheduled at 03:00, colliding with logrotate (confirmed by the later incident capture).\", \"root_cause_rank\": 1, \"citation\": {\"file_path\": \"config/incident/node-01.yaml\", \"line_start\": 24, \"line_end\": 24}},\n    {\"timestamp\": \"2026-11-03T03:00:46.722Z\", \"node\": \"node-01\", \"kind\": \"symptom\", \"event\": \"journald misses its 8 s watchdog.\", \"root_cause_rank\": 1, \"citation\": {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 783, \"line_end\": 783}},\n    {\"timestamp\": \"2026-11-03T03:00:48.736Z\", \"node\": \"node-01\", \"kind\": \"symptom\", \"event\": \"Hardware watchdog resets the gateway.\", \"root_cause_rank\": 1, \"citation\": {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 784, \"line_end\": 784}},\n    {\"timestamp\": \"2026-11-03T14:08:30Z\", \"node\": \"node-07\", \"kind\": \"symptom\", \"event\": \"PB-300 reports RESET_CAUSE=0x04.\", \"root_cause_rank\": 2, \"citation\": {\"file_path\": \"logs/node-07/dmesg.log\", \"line_start\": 15, \"line_end\": 15}},\n    {\"timestamp\": \"2026-11-03T14:09:10.450Z\", \"node\": \"node-07\", \"kind\": \"symptom\", \"event\": \"PLC bridge boots and resynchronises the fieldbus.\", \"root_cause_rank\": 2, \"citation\": {\"file_path\": \"logs/node-07/syslog.log\", \"line_start\": 1056, \"line_end\": 1056}},\n    {\"timestamp\": \"2026-11-03T16:02:00Z\", \"node\": \"node-07\", \"kind\": \"symptom\", \"event\": \"Operator notes the line 2 PLC bridge had gone offline and reseats the cable.\", \"root_cause_rank\": 2, \"citation\": {\"file_path\": \"tickets/operator_notes.md\", \"line_start\": 33, \"line_end\": 33}},\n    {\"timestamp\": \"2026-11-03T23:12:05.475Z\", \"node\": \"node-06\", \"kind\": \"symptom\", \"event\": \"Stale coolant inlet forces valve V2 to 100 % and latches chiller demand.\", \"root_cause_rank\": 3, \"citation\": {\"file_path\": \"logs/node-06/syslog.log\", \"line_start\": 1339, \"line_end\": 1339}},\n    {\"timestamp\": \"2026-11-03T23:30:00Z\", \"node\": \"node-06\", \"kind\": \"symptom\", \"event\": \"Operator finds valve V2 fully open and the chiller at full demand.\", \"root_cause_rank\": 3, \"citation\": {\"file_path\": \"tickets/operator_notes.md\", \"line_start\": 46, \"line_end\": 46}},\n    {\"timestamp\": \"2026-11-04T03:00:01.207Z\", \"node\": \"node-01\", \"kind\": \"condition\", \"event\": \"Full 1.8 GB snapshot starts.\", \"root_cause_rank\": 1, \"citation\": {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 1429, \"line_end\": 1429}},\n    {\"timestamp\": \"2026-11-04T03:00:02.214Z\", \"node\": \"node-01\", \"kind\": \"condition\", \"event\": \"logrotate starts rotating and compressing 41 logs.\", \"root_cause_rank\": 1, \"citation\": {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 1430, \"line_end\": 1430}},\n    {\"timestamp\": \"2026-11-04T03:00:48.536Z\", \"node\": \"node-01\", \"kind\": \"symptom\", \"event\": \"Second hardware watchdog reset.\", \"root_cause_rank\": 1, \"citation\": {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 1432, \"line_end\": 1432}},\n    {\"timestamp\": \"2026-11-04T04:00:00Z\", \"node\": \"node-01\", \"kind\": \"symptom\", \"event\": \"Operator records OPS-136: gateway found rebooted again.\", \"root_cause_rank\": 1, \"citation\": {\"file_path\": \"tickets/operator_notes.md\", \"line_start\": 50, \"line_end\": 50}},\n    {\"timestamp\": \"2026-11-04T14:21:00Z\", \"node\": \"node-07\", \"kind\": \"symptom\", \"event\": \"Second PB-300 RESET_CAUSE=0x04 reset.\", \"root_cause_rank\": 2, \"citation\": {\"file_path\": \"logs/node-07/dmesg.log\", \"line_start\": 19, \"line_end\": 19}},\n    {\"timestamp\": \"2026-11-04T14:21:40.500Z\", \"node\": \"node-07\", \"kind\": \"symptom\", \"event\": \"Second PLC bridge boot with fieldbus resync.\", \"root_cause_rank\": 2, \"citation\": {\"file_path\": \"logs/node-07/syslog.log\", \"line_start\": 1779, \"line_end\": 1779}},\n    {\"timestamp\": \"2026-11-05T00:00:00Z\", \"node\": \"node-01\", \"kind\": \"condition\", \"event\": \"Incident config capture confirms the 03:00 snapshotd cron.\", \"root_cause_rank\": 1, \"citation\": {\"file_path\": \"config/incident/node-01.yaml\", \"line_start\": 24, \"line_end\": 24}}\n  ],\n  \"dismissed\": [\n    {\n      \"title\": \"mDNS multicast blocked by UFW on eth0\",\n      \"node\": \"node-01\",\n      \"why_benign\": \"UDP 5353 multicast DNS from other 10.20.9.x hosts is dropped by the host firewall; no monitored service uses mDNS and the same line appears on every node. It is firewall noise, not a link or service failure.\",\n      \"citations\": [\n        {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 792, \"line_end\": 792, \"manual_clause\": \"\", \"quote\": \"[UFW BLOCK] IN=eth0 SRC=10.20.9.52 DST=10.20.0.1 PROTO=UDP DPT=5353\"}\n      ]\n    },\n    {\n      \"title\": \"nf_conntrack helper-assignment notice\",\n      \"node\": \"node-02\",\n      \"why_benign\": \"Kernel informational notice that the automatic conntrack helper assignment default was disabled for security; it does not indicate packet loss or a hardware fault.\",\n      \"citations\": [\n        {\"file_path\": \"logs/node-02/syslog.log\", \"line_start\": 1263, \"line_end\": 1263, \"manual_clause\": \"\", \"quote\": \"nf_conntrack: default automatic helper assignment has been turned off for security reasons\"}\n      ]\n    },\n    {\n      \"title\": \"rsyslog imjournal rate-limiting drops\",\n      \"node\": \"node-01\",\n      \"why_benign\": \"rsyslog's internal rate limiter discards repeated journal messages; it is a logging-pipeline condition, not a node failure, although it reduces forensic completeness.\",\n      \"citations\": [\n        {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 889, \"line_end\": 889, \"manual_clause\": \"\", \"quote\": \"imjournal: 244 messages lost due to rate-limiting\"}\n      ]\n    },\n    {\n      \"title\": \"EXT4 maximal mount count warning\",\n      \"node\": \"node-02\",\n      \"why_benign\": \"Routine filesystem maintenance reminder (also seen on node-07); e2fsck is recommended at the next mount, not an incident.\",\n      \"citations\": [\n        {\"file_path\": \"logs/node-02/syslog.log\", \"line_start\": 1272, \"line_end\": 1272, \"manual_clause\": \"\", \"quote\": \"EXT4-fs (mmcblk0p3): warning: maximal mount count reached, running e2fsck is recommended\"}\n      ]\n    },\n    {\n      \"title\": \"DHCP address churn on eth1\",\n      \"node\": \"node-01\",\n      \"why_benign\": \"eth1 is the maintenance VLAN (VLAN 99) explicitly configured for DHCP, so changing 10.99.0.x leases are expected.\",\n      \"citations\": [\n        {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 787, \"line_end\": 787, \"manual_clause\": \"\", \"quote\": \"DHCPACK on eth1 to 10.99.0.65\"},\n        {\"file_path\": \"config/incident/node-01.yaml\", \"line_start\": 20, \"line_end\": 20, \"manual_clause\": \"\", \"quote\": \"eth1: {speed: 100, vlan: 99, note: maintenance}\"}\n      ]\n    },\n    {\n      \"title\": \"Chrony source selections with millisecond offsets\",\n      \"node\": \"node-01\",\n      \"why_benign\": \"All selected-source offsets are a few milliseconds, far below the runbook's 50 ms limit.\",\n      \"citations\": [\n        {\"file_path\": \"logs/node-01/syslog.log\", \"line_start\": 1425, \"line_end\": 1425, \"manual_clause\": \"\", \"quote\": \"Selected source 10.20.0.1 (offset 4.89 ms)\"},\n        {\"file_path\": \"docs/runbooks/fleet_runbook.md\", \"line_start\": 11, \"line_end\": 11, \"manual_clause\": \"\u00a71\", \"quote\": \"Verify chrony offset below 50 ms on all nodes.\"}\n      ]\n    }\n  ]\n}",
+ "audit": {
+  "summary": "Three independent root causes were found: a snapshotd cron moved into the logrotate hour on the node-01 gateway, which starved journald's 8 s watchdog and caused two hardware watchdog reboots; 12 V input sags on node-07's PB-300 PLC bridge, which the PMX-21 reports as RESET_CAUSE=0x04 watchdog resets; and corrupted I2C probe words on node-06, which published a stale coolant-inlet value and latched the chiller at full demand. Each is tied to a documented limit (the 8 s watchdog, PB-300 \u00a74.3 brown-out behavior, and SH-20 \u00a77.3 fast-mode bus-capacitance behavior). Other recurring messages are benign under the cited documents, while the shared broker ack-latency events on node-04/node-08 and the node-02 Modbus short frames have no broker/peer node or documented limit in the bundle and are not classified.",
+  "root_causes": [
+   {
+    "rank": 1,
+    "title": "Snapshot cron moved into the logrotate hour, starving journald's 8 s watchdog on node-01",
+    "category": "config_drift",
+    "cause_node": "node-01",
+    "affected_nodes": [
+     "node-01"
+    ],
+    "cause_time": "2026-11-03T03:00:00Z",
+    "first_symptom_time": "2026-11-03T03:00:46.722Z",
+    "mechanism": "The baseline cron ran 'snapshotd --full' at 02:00, clear of the 03:00 logrotate job. The incident config runs it at 03:00, the same minute as 'logrotate --force /etc/logrotate.conf'. On 2026-11-04 the full 1.8 GB snapshot started at 03:00:01 and logrotate began rotating and compressing 41 logs at 03:00:02. Both are heavy eMMC writers, and the EM-64 performs background operations while the host is idle with finite write throughput (Appendix B, B.1-B.2). journald was blocked long enough to miss its 8 s watchdog (timeout_s: 8), and the EG-410 hardware watchdog, no longer serviced, reset the board 44 s after the cron collision; the same 03:00 pattern occurred on 2026-11-03.",
+    "confidence": 0.9,
+    "citations": [
+     {
+      "file_path": "config/baseline/node-01.yaml",
+      "line_start": 24,
+      "line_end": 24,
+      "timestamp": "",
+      "manual_clause": "",
+      "quote": "0 2 * * * snapshotd --full",
+      "role": "cause"
+     },
+     {
+      "file_path": "config/incident/node-01.yaml",
+      "line_start": 24,
+      "line_end": 24,
+      "timestamp": "",
+      "manual_clause": "",
+      "quote": "0 3 * * * snapshotd --full",
+      "role": "cause"
+     },
+     {
+      "file_path": "config/incident/node-01.yaml",
+      "line_start": 23,
+      "line_end": 23,
+      "timestamp": "",
+      "manual_clause": "",
+      "quote": "0 3 * * * logrotate --force /etc/logrotate.conf",
+      "role": "link"
+     },
+     {
+      "file_path": "config/incident/node-01.yaml",
+      "line_start": 12,
+      "line_end": 12,
+      "timestamp": "",
+      "manual_clause": "",
+      "quote": "timeout_s: 8",
+      "role": "clause"
+     },
+     {
+      "file_path": "logs/node-01/syslog.log",
+      "line_start": 783,
+      "line_end": 783,
+      "timestamp": "2026-11-03T03:00:46.722Z",
+      "manual_clause": "",
+      "quote": "systemd-journald.service: Watchdog timeout (limit 8s)!",
+      "role": "symptom"
+     },
+     {
+      "file_path": "logs/node-01/syslog.log",
+      "line_start": 784,
+      "line_end": 784,
+      "timestamp": "2026-11-03T03:00:48.736Z",
+      "manual_clause": "",
+      "quote": "hardware watchdog not serviced, resetting board",
+      "role": "symptom"
+     },
+     {
+      "file_path": "logs/node-01/syslog.log",
+      "line_start": 1429,
+      "line_end": 1429,
+      "timestamp": "2026-11-04T03:00:01.207Z",
+      "manual_clause": "",
+      "quote": "full snapshot started (estimated 1.8 GB)",
+      "role": "link"
+     },
+     {
+      "file_path": "logs/node-01/syslog.log",
+      "line_start": 1430,
+      "line_end": 1430,
+      "timestamp": "2026-11-04T03:00:02.214Z",
+      "manual_clause": "",
+      "quote": "rotating 41 logs, compressing",
+      "role": "link"
+     },
+     {
+      "file_path": "logs/node-01/syslog.log",
+      "line_start": 1431,
+      "line_end": 1431,
+      "timestamp": "2026-11-04T03:00:46.522Z",
+      "manual_clause": "",
+      "quote": "systemd-journald.service: Watchdog timeout (limit 8s)!",
+      "role": "symptom"
+     },
+     {
+      "file_path": "logs/node-01/syslog.log",
+      "line_start": 1432,
+      "line_end": 1432,
+      "timestamp": "2026-11-04T03:00:48.536Z",
+      "manual_clause": "",
+      "quote": "hardware watchdog not serviced, resetting board",
+      "role": "symptom"
+     },
+     {
+      "file_path": "docs/datasheets/EM-64_emmc.md",
+      "line_start": 179,
+      "line_end": 181,
+      "timestamp": "",
+      "manual_clause": "Appendix B, B.1-B.3",
+      "quote": "BKOPS is enabled by default and runs while the host is idle.",
+      "role": "link"
+     },
+     {
+      "file_path": "tickets/operator_notes.md",
+      "line_start": 50,
+      "line_end": 50,
+      "timestamp": "2026-11-04T04:00:00Z",
+      "manual_clause": "",
+      "quote": "OPS-136 gateway node-01 was found rebooted again this morning",
+      "role": "symptom"
+     },
+     {
+      "file_path": "docs/runbooks/fleet_runbook.md",
+      "line_start": 14,
+      "line_end": 14,
+      "timestamp": "",
+      "manual_clause": "\u00a71",
+      "quote": "Escalate to tier 2 after two unexplained reboots of the same node in 24 h.",
+      "role": "clause"
+     }
+    ],
+    "symptoms": [
+     {
+      "node": "node-01",
+      "timestamp": "2026-11-03T03:00:48.736Z",
+      "description": "Hardware watchdog reset after journald missed its 8 s watchdog during the 03:00 logrotate window.",
+      "citation": {
+       "file_path": "logs/node-01/syslog.log",
+       "line_start": 784,
+       "line_end": 784,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "hardware watchdog not serviced, resetting board",
+       "role": ""
+      }
+     },
+     {
+      "node": "node-01",
+      "timestamp": "2026-11-04T03:00:48.536Z",
+      "description": "Second hardware watchdog reset, 44 s after the full snapshot and logrotate both started at 03:00.",
+      "citation": {
+       "file_path": "logs/node-01/syslog.log",
+       "line_start": 1432,
+       "line_end": 1432,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "hardware watchdog not serviced, resetting board",
+       "role": ""
+      }
+     },
+     {
+      "node": "node-01",
+      "timestamp": "2026-11-04T04:00:00Z",
+      "description": "Operator records that the gateway was found rebooted again.",
+      "citation": {
+       "file_path": "tickets/operator_notes.md",
+       "line_start": 50,
+       "line_end": 50,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "OPS-136 gateway node-01 was found rebooted again this morning",
+       "role": ""
+      }
+     }
+    ],
+    "remediation": [
+     "Move the snapshotd cron back to 02:00, or to another hour that never overlaps the 03:00 logrotate job, and stagger other eMMC-heavy cron jobs.",
+     "Serialize snapshot and logrotate with a shared lock or systemd timer dependencies, and run them with ionice/nice.",
+     "Keep the 8 s watchdog but add monitoring for journald watchdog misses and eMMC I/O latency.",
+     "Verify no further reboots for 24 h before closing the ticket, per runbook \u00a71."
+    ]
+   },
+   {
+    "rank": 2,
+    "title": "Input voltage sag on the PB-300 bridge trips the watchdog and reports RESET_CAUSE=0x04",
+    "category": "power",
+    "cause_node": "node-07",
+    "affected_nodes": [
+     "node-07"
+    ],
+    "cause_time": "2026-11-03T14:08:30Z",
+    "first_symptom_time": "2026-11-03T14:08:30Z",
+    "mechanism": "The PB-300's recommended input range is 11.4 V to 13.2 V. \u00a74.3 documents that the PMX-21 asserts BOR when VIN falls below 11.1 V for more than 40 us; while BOR is asserted the watchdog kick thread is held off, and if BOR overlaps a kick interval the hardware watchdog resets the board with RESET_CAUSE=0x04. Thus the reported 0x04 watchdog resets on node-07 are the documented signature of brief input sags, not a software hang. The resets occurred on 2026-11-03 and again 2026-11-04, each followed by a boot with fieldbus resync, and the operator noted the line 2 PLC bridge had gone offline and reseated the cable.",
+    "confidence": 0.72,
+    "citations": [
+     {
+      "file_path": "docs/datasheets/PB-300_plc_bridge.md",
+      "line_start": 188,
+      "line_end": 188,
+      "timestamp": "",
+      "manual_clause": "4.1",
+      "quote": "Input range 11.4 V to 13.2 V.",
+      "role": "clause"
+     },
+     {
+      "file_path": "docs/datasheets/PB-300_plc_bridge.md",
+      "line_start": 190,
+      "line_end": 190,
+      "timestamp": "",
+      "manual_clause": "4.3",
+      "quote": "Brown-out: the PMX-21 asserts BOR when VIN falls below 11.1 V for more than 40 us.",
+      "role": "clause"
+     },
+     {
+      "file_path": "docs/datasheets/PB-300_plc_bridge.md",
+      "line_start": 191,
+      "line_end": 191,
+      "timestamp": "",
+      "manual_clause": "4.4",
+      "quote": "RESET_CAUSE codes: 0x01 power-on, 0x02 software, 0x04 watchdog, 0x08 thermal.",
+      "role": "clause"
+     },
+     {
+      "file_path": "logs/node-07/dmesg.log",
+      "line_start": 15,
+      "line_end": 15,
+      "timestamp": "2026-11-03T14:08:30.000Z",
+      "manual_clause": "",
+      "quote": "pb300-wdt: last reset caused by watchdog (RESET_CAUSE=0x04)",
+      "role": "symptom"
+     },
+     {
+      "file_path": "logs/node-07/dmesg.log",
+      "line_start": 19,
+      "line_end": 19,
+      "timestamp": "2026-11-04T14:21:00.000Z",
+      "manual_clause": "",
+      "quote": "pb300-wdt: last reset caused by watchdog (RESET_CAUSE=0x04)",
+      "role": "symptom"
+     },
+     {
+      "file_path": "logs/node-07/syslog.log",
+      "line_start": 1056,
+      "line_end": 1056,
+      "timestamp": "2026-11-03T14:09:10.450Z",
+      "manual_clause": "",
+      "quote": "boot complete, previous run ended with RESET_CAUSE=0x04, fieldbus resync started",
+      "role": "symptom"
+     },
+     {
+      "file_path": "logs/node-07/syslog.log",
+      "line_start": 1779,
+      "line_end": 1779,
+      "timestamp": "2026-11-04T14:21:40.500Z",
+      "manual_clause": "",
+      "quote": "boot complete, previous run ended with RESET_CAUSE=0x04, fieldbus resync started",
+      "role": "symptom"
+     },
+     {
+      "file_path": "tickets/operator_notes.md",
+      "line_start": 33,
+      "line_end": 33,
+      "timestamp": "2026-11-03T16:02:00Z",
+      "manual_clause": "",
+      "quote": "OPS-131 PLC bridge for line 2 went offline since yesterday afternoon, came back by itself. Cable reseated.",
+      "role": "symptom"
+     }
+    ],
+    "symptoms": [
+     {
+      "node": "node-07",
+      "timestamp": "2026-11-03T14:08:30Z",
+      "description": "PB-300 reports RESET_CAUSE=0x04, the documented presentation of an input brown-out.",
+      "citation": {
+       "file_path": "logs/node-07/dmesg.log",
+       "line_start": 15,
+       "line_end": 15,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "pb300-wdt: last reset caused by watchdog (RESET_CAUSE=0x04)",
+       "role": ""
+      }
+     },
+     {
+      "node": "node-07",
+      "timestamp": "2026-11-03T14:09:10.450Z",
+      "description": "PLC bridge boots and resynchronises the fieldbus after the reset.",
+      "citation": {
+       "file_path": "logs/node-07/syslog.log",
+       "line_start": 1056,
+       "line_end": 1056,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "boot complete, previous run ended with RESET_CAUSE=0x04, fieldbus resync started",
+       "role": ""
+      }
+     },
+     {
+      "node": "node-07",
+      "timestamp": "2026-11-04T14:21:00Z",
+      "description": "Second PB-300 RESET_CAUSE=0x04 reset roughly 24 h later.",
+      "citation": {
+       "file_path": "logs/node-07/dmesg.log",
+       "line_start": 19,
+       "line_end": 19,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "pb300-wdt: last reset caused by watchdog (RESET_CAUSE=0x04)",
+       "role": ""
+      }
+     },
+     {
+      "node": "node-07",
+      "timestamp": "2026-11-03T16:02:00Z",
+      "description": "Operator notes the line 2 PLC bridge had gone offline and reseats the cable.",
+      "citation": {
+       "file_path": "tickets/operator_notes.md",
+       "line_start": 33,
+       "line_end": 33,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "OPS-131 PLC bridge for line 2 went offline since yesterday afternoon, came back by itself. Cable reseated.",
+       "role": ""
+      }
+     }
+    ],
+    "remediation": [
+     "Measure VIN at the PB-300 input under load and confirm it stays within 11.4 V to 13.2 V and never sags below 11.1 V.",
+     "Inspect and reseat the 12 V feed and connector; replace a marginal PSU or cable and add bulk capacitance or a UPS if load steps cause the sag.",
+     "Do not power-cycle the PSU channel without notifying the line lead, per runbook \u00a72.",
+     "After repair, confirm dmesg no longer reports RESET_CAUSE=0x04 across at least one full duty cycle."
+    ]
+   },
+   {
+    "rank": 3,
+    "title": "Corrupted I2C probe words publish a stale coolant inlet and latch chiller demand on node-06",
+    "category": "other",
+    "cause_node": "node-06",
+    "affected_nodes": [
+     "node-06"
+    ],
+    "cause_time": "2026-11-03T23:12:05.475Z",
+    "first_symptom_time": "2026-11-03T23:12:05.475Z",
+    "mechanism": "Each TS-117 probe answers with a 16-bit word plus CRC-8 (\u00a77.2). SH-20 \u00a77.3 states that fast-mode I2C is only supported with total bus capacitance below 150 pF; above that the rise time exceeds 300 ns, probe words arrive corrupted and fail CRC, the firmware retries three times and then publishes the channel with the stale flag set, and standard-mode should be used for harnesses longer than 1 m. The coolant_inlet channel therefore went stale, and loopctl forced valve V2 to 100 % and latched chiller demand instead of treating the stale reading as an alarm. The operator later found valve V2 fully open and the chiller at full demand for no reason.",
+    "confidence": 0.58,
+    "citations": [
+     {
+      "file_path": "docs/datasheets/SH-20_sensor_hub.md",
+      "line_start": 169,
+      "line_end": 169,
+      "timestamp": "",
+      "manual_clause": "7.2",
+      "quote": "Each TS-117 probe answers with a 16-bit word plus CRC-8.",
+      "role": "clause"
+     },
+     {
+      "file_path": "docs/datasheets/SH-20_sensor_hub.md",
+      "line_start": 170,
+      "line_end": 170,
+      "timestamp": "",
+      "manual_clause": "7.3",
+      "quote": "Fast-mode is supported only with total bus capacitance below 150 pF.",
+      "role": "clause"
+     },
+     {
+      "file_path": "docs/datasheets/SH-20_sensor_hub.md",
+      "line_start": 170,
+      "line_end": 170,
+      "timestamp": "",
+      "manual_clause": "7.3",
+      "quote": "probe words arrive corrupted and fail CRC, the firmware retries three times and then publishes the channel with the stale flag set",
+      "role": "clause"
+     },
+     {
+      "file_path": "docs/datasheets/SH-20_sensor_hub.md",
+      "line_start": 170,
+      "line_end": 170,
+      "timestamp": "",
+      "manual_clause": "7.3",
+      "quote": "Use standard-mode for harnesses longer than 1 m.",
+      "role": "clause"
+     },
+     {
+      "file_path": "logs/node-06/syslog.log",
+      "line_start": 1339,
+      "line_end": 1339,
+      "timestamp": "2026-11-03T23:12:05.475Z",
+      "manual_clause": "",
+      "quote": "coolant_inlet input stale for 4 cycles, valve V2 forced 100 %, chiller demand latched",
+      "role": "symptom"
+     },
+     {
+      "file_path": "tickets/operator_notes.md",
+      "line_start": 46,
+      "line_end": 46,
+      "timestamp": "2026-11-03T23:30:00Z",
+      "manual_clause": "",
+      "quote": "OPS-134 cooling loop on line 2 ran chiller at full demand for no reason, valve V2 found fully open",
+      "role": "symptom"
+     }
+    ],
+    "symptoms": [
+     {
+      "node": "node-06",
+      "timestamp": "2026-11-03T23:12:05.475Z",
+      "description": "Stale coolant-inlet input forces valve V2 to 100 % and latches chiller demand.",
+      "citation": {
+       "file_path": "logs/node-06/syslog.log",
+       "line_start": 1339,
+       "line_end": 1339,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "coolant_inlet input stale for 4 cycles, valve V2 forced 100 %, chiller demand latched",
+       "role": ""
+      }
+     },
+     {
+      "node": "node-06",
+      "timestamp": "2026-11-03T23:30:00Z",
+      "description": "Operator finds valve V2 fully open and the chiller running at full demand for no reason.",
+      "citation": {
+       "file_path": "tickets/operator_notes.md",
+       "line_start": 46,
+       "line_end": 46,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "OPS-134 cooling loop on line 2 ran chiller at full demand for no reason, valve V2 found fully open",
+       "role": ""
+      }
+     }
+    ],
+    "remediation": [
+     "Run i2c1 in standard-mode (100 kHz) for harnesses longer than 1 m, per SH-20 \u00a77.3, or shorten and shield the harness.",
+     "Measure total bus capacitance and pull-ups; add a bus buffer or isolator if the capacitance cannot be reduced below 150 pF.",
+     "Change loopctl to alarm on the stale flag instead of forcing valve V2 to 100 %, and add an independent over-temperature or flow trip.",
+     "Monitor TS-117 CRC error counters and stale-flag events per channel."
+    ]
+   }
+  ],
+  "timeline": [
+   {
+    "timestamp": "2026-11-01T22:00:00Z",
+    "node": "node-01",
+    "kind": "condition",
+    "event": "Baseline capture shows snapshotd at 02:00, clear of the 03:00 logrotate job.",
+    "root_cause_rank": 1,
+    "citation": {
+     "file_path": "config/baseline/node-01.yaml",
+     "line_start": 24,
+     "line_end": 24,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-03T03:00:00Z",
+    "node": "node-01",
+    "kind": "change",
+    "event": "snapshotd is now scheduled at 03:00, colliding with logrotate (confirmed by the later incident capture).",
+    "root_cause_rank": 1,
+    "citation": {
+     "file_path": "config/incident/node-01.yaml",
+     "line_start": 24,
+     "line_end": 24,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-03T03:00:46.722Z",
+    "node": "node-01",
+    "kind": "symptom",
+    "event": "journald misses its 8 s watchdog.",
+    "root_cause_rank": 1,
+    "citation": {
+     "file_path": "logs/node-01/syslog.log",
+     "line_start": 783,
+     "line_end": 783,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-03T03:00:48.736Z",
+    "node": "node-01",
+    "kind": "symptom",
+    "event": "Hardware watchdog resets the gateway.",
+    "root_cause_rank": 1,
+    "citation": {
+     "file_path": "logs/node-01/syslog.log",
+     "line_start": 784,
+     "line_end": 784,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-03T14:08:30Z",
+    "node": "node-07",
+    "kind": "symptom",
+    "event": "PB-300 reports RESET_CAUSE=0x04.",
+    "root_cause_rank": 2,
+    "citation": {
+     "file_path": "logs/node-07/dmesg.log",
+     "line_start": 15,
+     "line_end": 15,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-03T14:09:10.450Z",
+    "node": "node-07",
+    "kind": "symptom",
+    "event": "PLC bridge boots and resynchronises the fieldbus.",
+    "root_cause_rank": 2,
+    "citation": {
+     "file_path": "logs/node-07/syslog.log",
+     "line_start": 1056,
+     "line_end": 1056,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-03T16:02:00Z",
+    "node": "node-07",
+    "kind": "symptom",
+    "event": "Operator notes the line 2 PLC bridge had gone offline and reseats the cable.",
+    "root_cause_rank": 2,
+    "citation": {
+     "file_path": "tickets/operator_notes.md",
+     "line_start": 33,
+     "line_end": 33,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-03T23:12:05.475Z",
+    "node": "node-06",
+    "kind": "symptom",
+    "event": "Stale coolant inlet forces valve V2 to 100 % and latches chiller demand.",
+    "root_cause_rank": 3,
+    "citation": {
+     "file_path": "logs/node-06/syslog.log",
+     "line_start": 1339,
+     "line_end": 1339,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-03T23:30:00Z",
+    "node": "node-06",
+    "kind": "symptom",
+    "event": "Operator finds valve V2 fully open and the chiller at full demand.",
+    "root_cause_rank": 3,
+    "citation": {
+     "file_path": "tickets/operator_notes.md",
+     "line_start": 46,
+     "line_end": 46,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-04T03:00:01.207Z",
+    "node": "node-01",
+    "kind": "condition",
+    "event": "Full 1.8 GB snapshot starts.",
+    "root_cause_rank": 1,
+    "citation": {
+     "file_path": "logs/node-01/syslog.log",
+     "line_start": 1429,
+     "line_end": 1429,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-04T03:00:02.214Z",
+    "node": "node-01",
+    "kind": "condition",
+    "event": "logrotate starts rotating and compressing 41 logs.",
+    "root_cause_rank": 1,
+    "citation": {
+     "file_path": "logs/node-01/syslog.log",
+     "line_start": 1430,
+     "line_end": 1430,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-04T03:00:48.536Z",
+    "node": "node-01",
+    "kind": "symptom",
+    "event": "Second hardware watchdog reset.",
+    "root_cause_rank": 1,
+    "citation": {
+     "file_path": "logs/node-01/syslog.log",
+     "line_start": 1432,
+     "line_end": 1432,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-04T04:00:00Z",
+    "node": "node-01",
+    "kind": "symptom",
+    "event": "Operator records OPS-136: gateway found rebooted again.",
+    "root_cause_rank": 1,
+    "citation": {
+     "file_path": "tickets/operator_notes.md",
+     "line_start": 50,
+     "line_end": 50,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-04T14:21:00Z",
+    "node": "node-07",
+    "kind": "symptom",
+    "event": "Second PB-300 RESET_CAUSE=0x04 reset.",
+    "root_cause_rank": 2,
+    "citation": {
+     "file_path": "logs/node-07/dmesg.log",
+     "line_start": 19,
+     "line_end": 19,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-04T14:21:40.500Z",
+    "node": "node-07",
+    "kind": "symptom",
+    "event": "Second PLC bridge boot with fieldbus resync.",
+    "root_cause_rank": 2,
+    "citation": {
+     "file_path": "logs/node-07/syslog.log",
+     "line_start": 1779,
+     "line_end": 1779,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-05T00:00:00Z",
+    "node": "node-01",
+    "kind": "condition",
+    "event": "Incident config capture confirms the 03:00 snapshotd cron.",
+    "root_cause_rank": 1,
+    "citation": {
+     "file_path": "config/incident/node-01.yaml",
+     "line_start": 24,
+     "line_end": 24,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   }
+  ],
+  "dismissed": [
+   {
+    "title": "mDNS multicast blocked by UFW on eth0",
+    "node": "node-01",
+    "why_benign": "UDP 5353 multicast DNS from other 10.20.9.x hosts is dropped by the host firewall; no monitored service uses mDNS and the same line appears on every node. It is firewall noise, not a link or service failure.",
+    "citations": [
+     {
+      "file_path": "logs/node-01/syslog.log",
+      "line_start": 792,
+      "line_end": 792,
+      "timestamp": "",
+      "manual_clause": "",
+      "quote": "[UFW BLOCK] IN=eth0 SRC=10.20.9.52 DST=10.20.0.1 PROTO=UDP DPT=5353",
+      "role": ""
+     }
+    ]
+   },
+   {
+    "title": "nf_conntrack helper-assignment notice",
+    "node": "node-02",
+    "why_benign": "Kernel informational notice that the automatic conntrack helper assignment default was disabled for security; it does not indicate packet loss or a hardware fault.",
+    "citations": [
+     {
+      "file_path": "logs/node-02/syslog.log",
+      "line_start": 1263,
+      "line_end": 1263,
+      "timestamp": "",
+      "manual_clause": "",
+      "quote": "nf_conntrack: default automatic helper assignment has been turned off for security reasons",
+      "role": ""
+     }
+    ]
+   },
+   {
+    "title": "rsyslog imjournal rate-limiting drops",
+    "node": "node-01",
+    "why_benign": "rsyslog's internal rate limiter discards repeated journal messages; it is a logging-pipeline condition, not a node failure, although it reduces forensic completeness.",
+    "citations": [
+     {
+      "file_path": "logs/node-01/syslog.log",
+      "line_start": 889,
+      "line_end": 889,
+      "timestamp": "",
+      "manual_clause": "",
+      "quote": "imjournal: 244 messages lost due to rate-limiting",
+      "role": ""
+     }
+    ]
+   },
+   {
+    "title": "EXT4 maximal mount count warning",
+    "node": "node-02",
+    "why_benign": "Routine filesystem maintenance reminder (also seen on node-07); e2fsck is recommended at the next mount, not an incident.",
+    "citations": [
+     {
+      "file_path": "logs/node-02/syslog.log",
+      "line_start": 1272,
+      "line_end": 1272,
+      "timestamp": "",
+      "manual_clause": "",
+      "quote": "EXT4-fs (mmcblk0p3): warning: maximal mount count reached, running e2fsck is recommended",
+      "role": ""
+     }
+    ]
+   },
+   {
+    "title": "DHCP address churn on eth1",
+    "node": "node-01",
+    "why_benign": "eth1 is the maintenance VLAN (VLAN 99) explicitly configured for DHCP, so changing 10.99.0.x leases are expected.",
+    "citations": [
+     {
+      "file_path": "logs/node-01/syslog.log",
+      "line_start": 787,
+      "line_end": 787,
+      "timestamp": "",
+      "manual_clause": "",
+      "quote": "DHCPACK on eth1 to 10.99.0.65",
+      "role": ""
+     },
+     {
+      "file_path": "config/incident/node-01.yaml",
+      "line_start": 20,
+      "line_end": 20,
+      "timestamp": "",
+      "manual_clause": "",
+      "quote": "eth1: {speed: 100, vlan: 99, note: maintenance}",
+      "role": ""
+     }
+    ]
+   },
+   {
+    "title": "Chrony source selections with millisecond offsets",
+    "node": "node-01",
+    "why_benign": "All selected-source offsets are a few milliseconds, far below the runbook's 50 ms limit.",
+    "citations": [
+     {
+      "file_path": "logs/node-01/syslog.log",
+      "line_start": 1425,
+      "line_end": 1425,
+      "timestamp": "",
+      "manual_clause": "",
+      "quote": "Selected source 10.20.0.1 (offset 4.89 ms)",
+      "role": ""
+     },
+     {
+      "file_path": "docs/runbooks/fleet_runbook.md",
+      "line_start": 11,
+      "line_end": 11,
+      "timestamp": "",
+      "manual_clause": "\u00a71",
+      "quote": "Verify chrony offset below 50 ms on all nodes.",
+      "role": ""
+     }
+    ]
+   }
+  ]
+ }
+}

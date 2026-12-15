@@ -122,6 +122,16 @@ def cmd_eval(args) -> dict:
         p = run / name
         if p.exists():
             ev[key] = evaluate.score(json.loads(p.read_text()), truth, corpus)
+    repeats = []
+    for p in sorted(run.glob("audit_run*.json")):
+        sc = evaluate.score(json.loads(p.read_text()), truth, corpus)
+        if sc.get("parsed"):
+            repeats.append({"file": p.name, **{k: sc[k] for k in ("faults_found", "faults_partial", "faults_partial_ids", "findings",
+                            "red_herring_false_positives", "red_herrings_dismissed", "citations_valid", "citations_total",
+                            "ground_truth_evidence_cited", "ground_truth_evidence_total", "prompt_tokens", "cached_tokens",
+                            "completion_tokens", "ttft_s", "total_s", "cost_usd")}})
+    if repeats:
+        ev["repeat_runs"] = repeats
     evaluate.save(run, ev)
     for key in ("savant_full", "savant_rag"):
         s = ev.get(key)

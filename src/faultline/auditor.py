@@ -126,7 +126,7 @@ def run(payload: str, out_path: Path, label: str = "full-context", progress: boo
     notes: list[str] = []
     raw = ""
     for _attempt in range(2):
-        started = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+        started = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         raw, tel = subq_client.chat(SYSTEM, user, progress=progress)
         calls.append({"started": started, **tel.to_dict()})
         try:

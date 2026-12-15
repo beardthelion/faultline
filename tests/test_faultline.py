@@ -218,3 +218,19 @@ def test_eval_counts_chain_without_originating_change_as_partial(tmp_path, small
     s = evaluate.score(audit, truth, corpus)
     assert s["faults_found"] == 0 and s["faults_partial"] == 1 and s["faults_partial_ids"] == [f["id"]]
     assert s["precision"] == 1.0
+
+def test_viewer_writes_self_contained_report(tmp_path, small):
+    from faultline import viewer
+
+    docs, truth = small
+    bundle, _ = corpus_gen.write(tmp_path, docs, truth)
+    corpus = evaluate.load_corpus(bundle)
+    audit = _perfect_audit(truth) | {"model": "m", "prompt_tokens": 1, "cached_tokens": 0, "completion_tokens": 1,
+                                      "cost_usd": 0.0, "total_s": 1.0, "ttft_s": 1.0, "calls": []}
+    (tmp_path / "audit.json").write_text(json.dumps(audit))
+    ev = {"seed": 7, "density": 0.1, "pack": {"files": len(docs), "total_tokens": 1000},
+          "baseline": baseline.run(_files(docs), truth, ks=(4,)), "savant_full": evaluate.score(audit, truth, corpus)}
+    (tmp_path / "eval.json").write_text(json.dumps(ev))
+    page = viewer.render(tmp_path).read_text()
+    assert page.count("<svg") == 2 and "<script" not in page and "http://" not in page and "https://" not in page
+    assert truth["faults"][0]["evidence"][0]["text"][:30] in page.replace("&gt;", ">").replace("&#x27;", "'")

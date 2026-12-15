@@ -174,6 +174,19 @@ def _compare(ev: dict) -> str:
             + bars + "</section>")
 
 
+def _repeats(ev: dict) -> str:
+    reps = ev.get("repeat_runs") or []
+    if not reps:
+        return ""
+    rows = "".join(
+        f"<tr><td>{E(r['file'])}</td><td>{r['faults_found']}/5</td><td>{r['faults_partial']} {E(' '.join(r['faults_partial_ids']))}</td>"
+        f"<td>{r['red_herring_false_positives']}/6</td><td>{r['citations_valid']}/{r['citations_total']}</td>"
+        f"<td>{r['prompt_tokens']:,} / {r['cached_tokens']:,}</td><td>{r['total_s']} s</td><td>\x24{r['cost_usd']:.3f}</td></tr>" for r in reps)
+    return ('<section><h2>Repeated runs</h2><p class="hint">Same bundle, same prompt. The second call hit SubQ\'s prompt cache.</p>'
+            '<table class="base"><tr><th>Run</th><th>Found</th><th>Partial</th><th>Red herrings flagged</th><th>Citations resolve</th>'
+            '<th>Prompt / cached tokens</th><th>Total time</th><th>Cost</th></tr>' + rows + "</table></section>")
+
+
 def render(run_dir: Path) -> Path:
     from .evaluate import check_citation, load_corpus
 
@@ -214,7 +227,7 @@ def render(run_dir: Path) -> Path:
 
     body = [f'<header><h1>Faultline incident report</h1><p>Synthetic 10-node edge fleet, 72 h, seed {ev["seed"]}. '
             f'Model {E((result or {}).get("model", "not run"))}. Generated from <code>{E(run_dir.name)}</code>.</p></header>',
-            '<section class="cards">' + "".join(cards) + "</section>", _compare(ev)]
+            '<section class="cards">' + "".join(cards) + "</section>", _compare(ev), _repeats(ev)]
     if a:
         body.append(f'<section><h2>Summary</h2><p>{E(a["summary"])}</p></section>')
         body.append('<section class="two"><div><h2>Fault graph</h2><p class="hint">Arrows run from cause node to affected node, '

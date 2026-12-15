@@ -1,0 +1,948 @@
+{
+ "files": 94,
+ "total_tokens": 3040884,
+ "max_tokens": 3420000,
+ "sha256": "8e3dca5c4b6cfdffe37a71568d05156a706331353acd73cc3d9b89c70a0da807",
+ "entries": [
+  {
+   "path": "docs/datasheets/CX-7_carrier.md",
+   "modality": "reference",
+   "node": "fleet",
+   "lines": 217,
+   "tokens": 4122,
+   "token_offset": 14332,
+   "first_ts": "",
+   "last_ts": ""
+  },
+  {
+   "path": "docs/datasheets/EG-410_gateway.md",
+   "modality": "reference",
+   "node": "fleet",
+   "lines": 211,
+   "tokens": 4029,
+   "token_offset": 18454,
+   "first_ts": "",
+   "last_ts": ""
+  },
+  {
+   "path": "docs/datasheets/EM-64_emmc.md",
+   "modality": "reference",
+   "node": "fleet",
+   "lines": 185,
+   "tokens": 3499,
+   "token_offset": 22483,
+   "first_ts": "",
+   "last_ts": ""
+  },
+  {
+   "path": "docs/datasheets/PB-300_plc_bridge.md",
+   "modality": "reference",
+   "node": "fleet",
+   "lines": 193,
+   "tokens": 3763,
+   "token_offset": 25982,
+   "first_ts": "",
+   "last_ts": ""
+  },
+  {
+   "path": "docs/datasheets/PS-1200_power_shelf.md",
+   "modality": "reference",
+   "node": "fleet",
+   "lines": 267,
+   "tokens": 5160,
+   "token_offset": 29745,
+   "first_ts": "",
+   "last_ts": ""
+  },
+  {
+   "path": "docs/datasheets/SH-20_sensor_hub.md",
+   "modality": "reference",
+   "node": "fleet",
+   "lines": 173,
+   "tokens": 3408,
+   "token_offset": 34905,
+   "first_ts": "",
+   "last_ts": ""
+  },
+  {
+   "path": "docs/datasheets/VX-2_vision_module.md",
+   "modality": "reference",
+   "node": "fleet",
+   "lines": 167,
+   "tokens": 3157,
+   "token_offset": 38313,
+   "first_ts": "",
+   "last_ts": ""
+  },
+  {
+   "path": "docs/errata/BSP-4.2_release_notes.md",
+   "modality": "reference",
+   "node": "fleet",
+   "lines": 171,
+   "tokens": 2243,
+   "token_offset": 41470,
+   "first_ts": "",
+   "last_ts": ""
+  },
+  {
+   "path": "docs/manuals/SW-24P_switch.md",
+   "modality": "reference",
+   "node": "fleet",
+   "lines": 187,
+   "tokens": 3599,
+   "token_offset": 43713,
+   "first_ts": "",
+   "last_ts": ""
+  },
+  {
+   "path": "docs/runbooks/fleet_runbook.md",
+   "modality": "reference",
+   "node": "fleet",
+   "lines": 151,
+   "tokens": 2306,
+   "token_offset": 47312,
+   "first_ts": "",
+   "last_ts": ""
+  },
+  {
+   "path": "docs/schematics/CX-7_pinout.md",
+   "modality": "reference",
+   "node": "fleet",
+   "lines": 44,
+   "tokens": 584,
+   "token_offset": 49618,
+   "first_ts": "",
+   "last_ts": ""
+  },
+  {
+   "path": "docs/schematics/harness_table.md",
+   "modality": "reference",
+   "node": "fleet",
+   "lines": 45,
+   "tokens": 1101,
+   "token_offset": 50202,
+   "first_ts": "",
+   "last_ts": ""
+  },
+  {
+   "path": "config/baseline/node-01.yaml",
+   "modality": "config",
+   "node": "node-01",
+   "lines": 34,
+   "tokens": 446,
+   "token_offset": 51303,
+   "first_ts": "2026-11-01T22:00:00Z",
+   "last_ts": "2026-11-01T22:00:00Z"
+  },
+  {
+   "path": "config/baseline/node-02.yaml",
+   "modality": "config",
+   "node": "node-02",
+   "lines": 34,
+   "tokens": 420,
+   "token_offset": 51749,
+   "first_ts": "2026-11-01T22:00:00Z",
+   "last_ts": "2026-11-01T22:00:00Z"
+  },
+  {
+   "path": "config/baseline/node-03.yaml",
+   "modality": "config",
+   "node": "node-03",
+   "lines": 29,
+   "tokens": 371,
+   "token_offset": 52169,
+   "first_ts": "2026-11-01T22:00:00Z",
+   "last_ts": "2026-11-01T22:00:00Z"
+  },
+  {
+   "path": "config/baseline/node-04.yaml",
+   "modality": "config",
+   "node": "node-04",
+   "lines": 32,
+   "tokens": 398,
+   "token_offset": 52540,
+   "first_ts": "2026-11-01T22:00:00Z",
+   "last_ts": "2026-11-01T22:00:00Z"
+  },
+  {
+   "path": "config/baseline/node-05.yaml",
+   "modality": "config",
+   "node": "node-05",
+   "lines": 35,
+   "tokens": 458,
+   "token_offset": 52938,
+   "first_ts": "2026-11-01T22:00:00Z",
+   "last_ts": "2026-11-01T22:00:00Z"
+  },
+  {
+   "path": "config/baseline/node-06.yaml",
+   "modality": "config",
+   "node": "node-06",
+   "lines": 32,
+   "tokens": 395,
+   "token_offset": 53396,
+   "first_ts": "2026-11-01T22:00:00Z",
+   "last_ts": "2026-11-01T22:00:00Z"
+  },
+  {
+   "path": "config/baseline/node-07.yaml",
+   "modality": "config",
+   "node": "node-07",
+   "lines": 32,
+   "tokens": 394,
+   "token_offset": 53791,
+   "first_ts": "2026-11-01T22:00:00Z",
+   "last_ts": "2026-11-01T22:00:00Z"
+  },
+  {
+   "path": "config/baseline/node-08.yaml",
+   "modality": "config",
+   "node": "node-08",
+   "lines": 29,
+   "tokens": 375,
+   "token_offset": 54185,
+   "first_ts": "2026-11-01T22:00:00Z",
+   "last_ts": "2026-11-01T22:00:00Z"
+  },
+  {
+   "path": "config/baseline/node-09.yaml",
+   "modality": "config",
+   "node": "node-09",
+   "lines": 29,
+   "tokens": 369,
+   "token_offset": 54560,
+   "first_ts": "2026-11-01T22:00:00Z",
+   "last_ts": "2026-11-01T22:00:00Z"
+  },
+  {
+   "path": "config/baseline/node-10.yaml",
+   "modality": "config",
+   "node": "node-10",
+   "lines": 29,
+   "tokens": 372,
+   "token_offset": 54929,
+   "first_ts": "2026-11-01T22:00:00Z",
+   "last_ts": "2026-11-01T22:00:00Z"
+  },
+  {
+   "path": "config/incident/node-01.yaml",
+   "modality": "config",
+   "node": "node-01",
+   "lines": 34,
+   "tokens": 445,
+   "token_offset": 55301,
+   "first_ts": "2026-11-05T00:00:00Z",
+   "last_ts": "2026-11-05T00:00:00Z"
+  },
+  {
+   "path": "config/incident/node-02.yaml",
+   "modality": "config",
+   "node": "node-02",
+   "lines": 34,
+   "tokens": 419,
+   "token_offset": 55746,
+   "first_ts": "2026-11-05T00:00:00Z",
+   "last_ts": "2026-11-05T00:00:00Z"
+  },
+  {
+   "path": "config/incident/node-03.yaml",
+   "modality": "config",
+   "node": "node-03",
+   "lines": 29,
+   "tokens": 369,
+   "token_offset": 56165,
+   "first_ts": "2026-11-05T00:00:00Z",
+   "last_ts": "2026-11-05T00:00:00Z"
+  },
+  {
+   "path": "config/incident/node-04.yaml",
+   "modality": "config",
+   "node": "node-04",
+   "lines": 32,
+   "tokens": 397,
+   "token_offset": 56534,
+   "first_ts": "2026-11-05T00:00:00Z",
+   "last_ts": "2026-11-05T00:00:00Z"
+  },
+  {
+   "path": "config/incident/node-05.yaml",
+   "modality": "config",
+   "node": "node-05",
+   "lines": 35,
+   "tokens": 457,
+   "token_offset": 56931,
+   "first_ts": "2026-11-05T00:00:00Z",
+   "last_ts": "2026-11-05T00:00:00Z"
+  },
+  {
+   "path": "config/incident/node-06.yaml",
+   "modality": "config",
+   "node": "node-06",
+   "lines": 32,
+   "tokens": 394,
+   "token_offset": 57388,
+   "first_ts": "2026-11-05T00:00:00Z",
+   "last_ts": "2026-11-05T00:00:00Z"
+  },
+  {
+   "path": "config/incident/node-07.yaml",
+   "modality": "config",
+   "node": "node-07",
+   "lines": 32,
+   "tokens": 393,
+   "token_offset": 57782,
+   "first_ts": "2026-11-05T00:00:00Z",
+   "last_ts": "2026-11-05T00:00:00Z"
+  },
+  {
+   "path": "config/incident/node-08.yaml",
+   "modality": "config",
+   "node": "node-08",
+   "lines": 29,
+   "tokens": 374,
+   "token_offset": 58175,
+   "first_ts": "2026-11-05T00:00:00Z",
+   "last_ts": "2026-11-05T00:00:00Z"
+  },
+  {
+   "path": "config/incident/node-09.yaml",
+   "modality": "config",
+   "node": "node-09",
+   "lines": 29,
+   "tokens": 368,
+   "token_offset": 58549,
+   "first_ts": "2026-11-05T00:00:00Z",
+   "last_ts": "2026-11-05T00:00:00Z"
+  },
+  {
+   "path": "config/incident/node-10.yaml",
+   "modality": "config",
+   "node": "node-10",
+   "lines": 29,
+   "tokens": 371,
+   "token_offset": 58917,
+   "first_ts": "2026-11-05T00:00:00Z",
+   "last_ts": "2026-11-05T00:00:00Z"
+  },
+  {
+   "path": "config/register_maps/CX-7_regmap.md",
+   "modality": "config",
+   "node": "fleet",
+   "lines": 132,
+   "tokens": 3005,
+   "token_offset": 59288,
+   "first_ts": "",
+   "last_ts": ""
+  },
+  {
+   "path": "config/register_maps/EG-410_regmap.md",
+   "modality": "config",
+   "node": "fleet",
+   "lines": 132,
+   "tokens": 2982,
+   "token_offset": 62293,
+   "first_ts": "",
+   "last_ts": ""
+  },
+  {
+   "path": "config/register_maps/PB-300_regmap.md",
+   "modality": "config",
+   "node": "fleet",
+   "lines": 132,
+   "tokens": 2985,
+   "token_offset": 65275,
+   "first_ts": "",
+   "last_ts": ""
+  },
+  {
+   "path": "config/register_maps/SH-20_regmap.md",
+   "modality": "config",
+   "node": "fleet",
+   "lines": 132,
+   "tokens": 2969,
+   "token_offset": 68260,
+   "first_ts": "",
+   "last_ts": ""
+  },
+  {
+   "path": "config/topology.json",
+   "modality": "config",
+   "node": "fleet",
+   "lines": 74,
+   "tokens": 735,
+   "token_offset": 71229,
+   "first_ts": "",
+   "last_ts": ""
+  },
+  {
+   "path": "tickets/change_log.md",
+   "modality": "tickets",
+   "node": "fleet",
+   "lines": 85,
+   "tokens": 4853,
+   "token_offset": 71964,
+   "first_ts": "2026-10-31T18:11:29Z",
+   "last_ts": "2026-11-04T22:46:26Z"
+  },
+  {
+   "path": "tickets/operator_notes.md",
+   "modality": "tickets",
+   "node": "fleet",
+   "lines": 66,
+   "tokens": 1855,
+   "token_offset": 76817,
+   "first_ts": "2026-11-02T00:31:44Z",
+   "last_ts": "2026-11-04T23:46:23Z"
+  },
+  {
+   "path": "tickets/rma_history.md",
+   "modality": "tickets",
+   "node": "fleet",
+   "lines": 22,
+   "tokens": 707,
+   "token_offset": 78672,
+   "first_ts": "2026-11-02T14:20:00Z",
+   "last_ts": "2026-11-02T14:20:00Z"
+  },
+  {
+   "path": "tickets/workaround_log.md",
+   "modality": "tickets",
+   "node": "fleet",
+   "lines": 27,
+   "tokens": 681,
+   "token_offset": 79379,
+   "first_ts": "",
+   "last_ts": ""
+  },
+  {
+   "path": "logs/node-01/dmesg.log",
+   "modality": "telemetry",
+   "node": "node-01",
+   "lines": 29,
+   "tokens": 1114,
+   "token_offset": 80060,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T22:39:34Z"
+  },
+  {
+   "path": "logs/node-01/links.jsonl",
+   "modality": "telemetry",
+   "node": "node-01",
+   "lines": 31,
+   "tokens": 1807,
+   "token_offset": 81174,
+   "first_ts": "2026-11-02T00:20:44Z",
+   "last_ts": "2026-11-04T13:05:20Z"
+  },
+  {
+   "path": "logs/node-01/power.csv",
+   "modality": "telemetry",
+   "node": "node-01",
+   "lines": 2701,
+   "tokens": 90893,
+   "token_offset": 82981,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T23:58:24Z"
+  },
+  {
+   "path": "logs/node-01/sensors.jsonl",
+   "modality": "telemetry",
+   "node": "node-01",
+   "lines": 1350,
+   "tokens": 84117,
+   "token_offset": 173874,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T23:56:48Z"
+  },
+  {
+   "path": "logs/node-01/syslog.log",
+   "modality": "telemetry",
+   "node": "node-01",
+   "lines": 2034,
+   "tokens": 79256,
+   "token_offset": 257991,
+   "first_ts": "2026-11-02T00:02:19Z",
+   "last_ts": "2026-11-04T23:58:31Z"
+  },
+  {
+   "path": "logs/node-02/dmesg.log",
+   "modality": "telemetry",
+   "node": "node-02",
+   "lines": 25,
+   "tokens": 963,
+   "token_offset": 337247,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T23:35:32Z"
+  },
+  {
+   "path": "logs/node-02/links.jsonl",
+   "modality": "telemetry",
+   "node": "node-02",
+   "lines": 31,
+   "tokens": 1803,
+   "token_offset": 338210,
+   "first_ts": "2026-11-02T02:31:38Z",
+   "last_ts": "2026-11-04T23:33:19Z"
+  },
+  {
+   "path": "logs/node-02/power.csv",
+   "modality": "telemetry",
+   "node": "node-02",
+   "lines": 2701,
+   "tokens": 90893,
+   "token_offset": 340013,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T23:58:24Z"
+  },
+  {
+   "path": "logs/node-02/sensors.jsonl",
+   "modality": "telemetry",
+   "node": "node-02",
+   "lines": 1350,
+   "tokens": 84117,
+   "token_offset": 430906,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T23:56:48Z"
+  },
+  {
+   "path": "logs/node-02/syslog.log",
+   "modality": "telemetry",
+   "node": "node-02",
+   "lines": 2034,
+   "tokens": 81363,
+   "token_offset": 515023,
+   "first_ts": "2026-11-02T00:00:25Z",
+   "last_ts": "2026-11-04T23:57:44Z"
+  },
+  {
+   "path": "logs/node-03/dmesg.log",
+   "modality": "telemetry",
+   "node": "node-03",
+   "lines": 23,
+   "tokens": 895,
+   "token_offset": 596386,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T21:05:20Z"
+  },
+  {
+   "path": "logs/node-03/links.jsonl",
+   "modality": "telemetry",
+   "node": "node-03",
+   "lines": 31,
+   "tokens": 1806,
+   "token_offset": 597281,
+   "first_ts": "2026-11-02T01:24:54Z",
+   "last_ts": "2026-11-04T18:50:19Z"
+  },
+  {
+   "path": "logs/node-03/power.csv",
+   "modality": "telemetry",
+   "node": "node-03",
+   "lines": 2701,
+   "tokens": 90893,
+   "token_offset": 599087,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T23:58:24Z"
+  },
+  {
+   "path": "logs/node-03/sensors.jsonl",
+   "modality": "telemetry",
+   "node": "node-03",
+   "lines": 1350,
+   "tokens": 84117,
+   "token_offset": 689980,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T23:56:48Z"
+  },
+  {
+   "path": "logs/node-03/syslog.log",
+   "modality": "telemetry",
+   "node": "node-03",
+   "lines": 2025,
+   "tokens": 81158,
+   "token_offset": 774097,
+   "first_ts": "2026-11-02T00:03:49Z",
+   "last_ts": "2026-11-04T23:59:25Z"
+  },
+  {
+   "path": "logs/node-04/dmesg.log",
+   "modality": "telemetry",
+   "node": "node-04",
+   "lines": 26,
+   "tokens": 1068,
+   "token_offset": 855255,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T23:33:41Z"
+  },
+  {
+   "path": "logs/node-04/links.jsonl",
+   "modality": "telemetry",
+   "node": "node-04",
+   "lines": 31,
+   "tokens": 1796,
+   "token_offset": 856323,
+   "first_ts": "2026-11-02T02:09:44Z",
+   "last_ts": "2026-11-04T22:27:46Z"
+  },
+  {
+   "path": "logs/node-04/power.csv",
+   "modality": "telemetry",
+   "node": "node-04",
+   "lines": 2701,
+   "tokens": 90893,
+   "token_offset": 858119,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T23:58:24Z"
+  },
+  {
+   "path": "logs/node-04/sensors.jsonl",
+   "modality": "telemetry",
+   "node": "node-04",
+   "lines": 1350,
+   "tokens": 84117,
+   "token_offset": 949012,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T23:56:48Z"
+  },
+  {
+   "path": "logs/node-04/syslog.log",
+   "modality": "telemetry",
+   "node": "node-04",
+   "lines": 2028,
+   "tokens": 80434,
+   "token_offset": 1033129,
+   "first_ts": "2026-11-02T00:00:48Z",
+   "last_ts": "2026-11-04T23:59:37Z"
+  },
+  {
+   "path": "logs/node-05/dmesg.log",
+   "modality": "telemetry",
+   "node": "node-05",
+   "lines": 24,
+   "tokens": 936,
+   "token_offset": 1113563,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T22:33:49Z"
+  },
+  {
+   "path": "logs/node-05/links.jsonl",
+   "modality": "telemetry",
+   "node": "node-05",
+   "lines": 31,
+   "tokens": 1804,
+   "token_offset": 1114499,
+   "first_ts": "2026-11-02T01:00:22Z",
+   "last_ts": "2026-11-04T22:16:43Z"
+  },
+  {
+   "path": "logs/node-05/power.csv",
+   "modality": "telemetry",
+   "node": "node-05",
+   "lines": 2701,
+   "tokens": 90893,
+   "token_offset": 1116303,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T23:58:24Z"
+  },
+  {
+   "path": "logs/node-05/sensors.jsonl",
+   "modality": "telemetry",
+   "node": "node-05",
+   "lines": 1350,
+   "tokens": 84117,
+   "token_offset": 1207196,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T23:56:48Z"
+  },
+  {
+   "path": "logs/node-05/syslog.log",
+   "modality": "telemetry",
+   "node": "node-05",
+   "lines": 2037,
+   "tokens": 80399,
+   "token_offset": 1291313,
+   "first_ts": "2026-11-02T00:04:50Z",
+   "last_ts": "2026-11-04T23:56:58Z"
+  },
+  {
+   "path": "logs/node-06/dmesg.log",
+   "modality": "telemetry",
+   "node": "node-06",
+   "lines": 23,
+   "tokens": 878,
+   "token_offset": 1371712,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T21:04:58Z"
+  },
+  {
+   "path": "logs/node-06/links.jsonl",
+   "modality": "telemetry",
+   "node": "node-06",
+   "lines": 31,
+   "tokens": 1812,
+   "token_offset": 1372590,
+   "first_ts": "2026-11-02T00:56:08Z",
+   "last_ts": "2026-11-04T17:43:42Z"
+  },
+  {
+   "path": "logs/node-06/power.csv",
+   "modality": "telemetry",
+   "node": "node-06",
+   "lines": 2701,
+   "tokens": 90893,
+   "token_offset": 1374402,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T23:58:24Z"
+  },
+  {
+   "path": "logs/node-06/sensors.jsonl",
+   "modality": "telemetry",
+   "node": "node-06",
+   "lines": 1350,
+   "tokens": 84117,
+   "token_offset": 1465295,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T23:56:48Z"
+  },
+  {
+   "path": "logs/node-06/syslog.log",
+   "modality": "telemetry",
+   "node": "node-06",
+   "lines": 2026,
+   "tokens": 80671,
+   "token_offset": 1549412,
+   "first_ts": "2026-11-02T00:02:57Z",
+   "last_ts": "2026-11-04T23:57:33Z"
+  },
+  {
+   "path": "logs/node-07/dmesg.log",
+   "modality": "telemetry",
+   "node": "node-07",
+   "lines": 25,
+   "tokens": 957,
+   "token_offset": 1630083,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T20:12:58Z"
+  },
+  {
+   "path": "logs/node-07/links.jsonl",
+   "modality": "telemetry",
+   "node": "node-07",
+   "lines": 31,
+   "tokens": 1798,
+   "token_offset": 1631040,
+   "first_ts": "2026-11-02T05:59:42Z",
+   "last_ts": "2026-11-04T21:56:01Z"
+  },
+  {
+   "path": "logs/node-07/power.csv",
+   "modality": "telemetry",
+   "node": "node-07",
+   "lines": 2703,
+   "tokens": 90961,
+   "token_offset": 1632838,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T23:58:24Z"
+  },
+  {
+   "path": "logs/node-07/sensors.jsonl",
+   "modality": "telemetry",
+   "node": "node-07",
+   "lines": 1350,
+   "tokens": 84117,
+   "token_offset": 1723799,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T23:56:48Z"
+  },
+  {
+   "path": "logs/node-07/syslog.log",
+   "modality": "telemetry",
+   "node": "node-07",
+   "lines": 2027,
+   "tokens": 80225,
+   "token_offset": 1807916,
+   "first_ts": "2026-11-02T00:10:07Z",
+   "last_ts": "2026-11-04T23:58:48Z"
+  },
+  {
+   "path": "logs/node-08/dmesg.log",
+   "modality": "telemetry",
+   "node": "node-08",
+   "lines": 23,
+   "tokens": 875,
+   "token_offset": 1888141,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T23:10:49Z"
+  },
+  {
+   "path": "logs/node-08/links.jsonl",
+   "modality": "telemetry",
+   "node": "node-08",
+   "lines": 55,
+   "tokens": 2807,
+   "token_offset": 1889016,
+   "first_ts": "2026-11-02T01:00:00Z",
+   "last_ts": "2026-11-04T22:27:43Z"
+  },
+  {
+   "path": "logs/node-08/power.csv",
+   "modality": "telemetry",
+   "node": "node-08",
+   "lines": 2701,
+   "tokens": 90893,
+   "token_offset": 1891823,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T23:58:24Z"
+  },
+  {
+   "path": "logs/node-08/sensors.jsonl",
+   "modality": "telemetry",
+   "node": "node-08",
+   "lines": 1350,
+   "tokens": 84117,
+   "token_offset": 1982716,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T23:56:48Z"
+  },
+  {
+   "path": "logs/node-08/syslog.log",
+   "modality": "telemetry",
+   "node": "node-08",
+   "lines": 2026,
+   "tokens": 80825,
+   "token_offset": 2066833,
+   "first_ts": "2026-11-02T00:00:38Z",
+   "last_ts": "2026-11-04T23:58:03Z"
+  },
+  {
+   "path": "logs/node-09/dmesg.log",
+   "modality": "telemetry",
+   "node": "node-09",
+   "lines": 23,
+   "tokens": 903,
+   "token_offset": 2147658,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T16:48:41Z"
+  },
+  {
+   "path": "logs/node-09/links.jsonl",
+   "modality": "telemetry",
+   "node": "node-09",
+   "lines": 31,
+   "tokens": 1797,
+   "token_offset": 2148561,
+   "first_ts": "2026-11-02T00:49:45Z",
+   "last_ts": "2026-11-04T20:34:35Z"
+  },
+  {
+   "path": "logs/node-09/power.csv",
+   "modality": "telemetry",
+   "node": "node-09",
+   "lines": 2701,
+   "tokens": 90893,
+   "token_offset": 2150358,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T23:58:24Z"
+  },
+  {
+   "path": "logs/node-09/sensors.jsonl",
+   "modality": "telemetry",
+   "node": "node-09",
+   "lines": 1350,
+   "tokens": 84117,
+   "token_offset": 2241251,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T23:56:48Z"
+  },
+  {
+   "path": "logs/node-09/syslog.log",
+   "modality": "telemetry",
+   "node": "node-09",
+   "lines": 2026,
+   "tokens": 78753,
+   "token_offset": 2325368,
+   "first_ts": "2026-11-02T00:00:49Z",
+   "last_ts": "2026-11-04T23:55:38Z"
+  },
+  {
+   "path": "logs/node-10/dmesg.log",
+   "modality": "telemetry",
+   "node": "node-10",
+   "lines": 25,
+   "tokens": 946,
+   "token_offset": 2404121,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T22:53:52Z"
+  },
+  {
+   "path": "logs/node-10/links.jsonl",
+   "modality": "telemetry",
+   "node": "node-10",
+   "lines": 31,
+   "tokens": 1808,
+   "token_offset": 2405067,
+   "first_ts": "2026-11-02T02:48:11Z",
+   "last_ts": "2026-11-04T23:56:42Z"
+  },
+  {
+   "path": "logs/node-10/power.csv",
+   "modality": "telemetry",
+   "node": "node-10",
+   "lines": 2701,
+   "tokens": 90893,
+   "token_offset": 2406875,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T23:58:24Z"
+  },
+  {
+   "path": "logs/node-10/sensors.jsonl",
+   "modality": "telemetry",
+   "node": "node-10",
+   "lines": 1351,
+   "tokens": 84180,
+   "token_offset": 2497768,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T23:56:48Z"
+  },
+  {
+   "path": "logs/node-10/syslog.log",
+   "modality": "telemetry",
+   "node": "node-10",
+   "lines": 2024,
+   "tokens": 79636,
+   "token_offset": 2581948,
+   "first_ts": "2026-11-02T00:11:15Z",
+   "last_ts": "2026-11-04T23:58:18Z"
+  },
+  {
+   "path": "logs/psu/psu-a.csv",
+   "modality": "telemetry",
+   "node": "psu-a",
+   "lines": 3413,
+   "tokens": 126431,
+   "token_offset": 2661584,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T23:59:20Z"
+  },
+  {
+   "path": "logs/psu/psu-b.csv",
+   "modality": "telemetry",
+   "node": "psu-b",
+   "lines": 3414,
+   "tokens": 126470,
+   "token_offset": 2788015,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T23:59:20Z"
+  },
+  {
+   "path": "logs/psu/psu-c.csv",
+   "modality": "telemetry",
+   "node": "psu-c",
+   "lines": 3412,
+   "tokens": 126394,
+   "token_offset": 2914485,
+   "first_ts": "2026-11-02T00:00:00Z",
+   "last_ts": "2026-11-04T23:59:20Z"
+  }
+ ]
+}
