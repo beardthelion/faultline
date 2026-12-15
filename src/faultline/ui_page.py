@@ -118,12 +118,14 @@ function renderJob(j){
 function renderScore(s){
  var h="";
  if(!s.truth){$("score").innerHTML='<p class="muted">No ground truth for this bundle. Scoring appears for generated demo bundles; your own bundles are judged by reading the cited lines.</p>';return;}
- [["savant_full","Savant, whole bundle"],["savant_rag","Savant, top-8 retrieved chunks"]].forEach(function(k){var v=s.score[k[0]];var a=s.audits[k[0]==="savant_full"?"full":"rag"];
+ [["savant_full","Savant, whole bundle"],["savant_rag","Savant, top-8 TF-IDF chunks"],["savant_rag_embed","Savant, embedding chunks (same token budget)"]].forEach(function(k){var v=s.score[k[0]];var a=s.audits[k[0]==="savant_full"?"full":"rag"];
+  if(!v&&k[0]==="savant_rag_embed")return;
   if(!v){h+='<p class="muted">'+k[1]+': not run yet'+(a&&a.stale?' (an older audit is stale: the bundle changed)':'')+'</p>';return;}
   h+='<div class="row"><b>'+k[1]+'</b>'+(a&&a.stale?' <span class="warn">stale: bundle changed since this audit</span>':'')+'</div><div class="kv">'+cell("faults found",v.faults_found+" / 5"+(v.faults_partial?" (+"+v.faults_partial+" partial)":""))
    +cell("findings",v.findings)+cell("red herrings flagged",v.red_herring_false_positives+" / 6")+cell("citations resolve",v.citations_valid+" / "+v.citations_total)+'</div>';});
- if(s.baseline.length){h+='<div class="row" style="margin-top:10px"><b>Keyword (TF-IDF) retrieval baseline</b> <span class="muted">best case: one targeted query per fault</span></div><table><tr><th>top-k</th><th>faults with all evidence retrieved</th><th>evidence lines</th><th>originating change retrieved</th></tr>';
-  s.baseline.forEach(function(b){h+='<tr><td>'+b.k+'</td><td>'+b.fully_evidenced+' / 5</td><td>'+b.evidence_found+' / '+b.evidence_total+'</td><td>'+b.cause_found+' / 5</td></tr>';});h+='</table>';}
+ [[s.baseline,"Keyword (TF-IDF) retrieval baseline"],[s.baseline_embed,"Embedding retrieval baseline ("+esc(s.embed_model)+")"]].forEach(function(bb){var rows=bb[0]||[];if(!rows.length)return;
+  h+='<div class="row" style="margin-top:10px"><b>'+bb[1]+'</b> <span class="muted">one query per fault</span></div><table><tr><th>top-k</th><th>faults with all evidence retrieved</th><th>evidence lines</th><th>originating change retrieved</th></tr>';
+  rows.forEach(function(b){h+='<tr><td>'+b.k+'</td><td>'+b.fully_evidenced+' / 5</td><td>'+b.evidence_found+' / '+b.evidence_total+'</td><td>'+b.cause_found+' / 5</td></tr>';});h+='</table>';});
  $("score").innerHTML=h;
 }
 function renderAsks(asks){

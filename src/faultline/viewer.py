@@ -163,11 +163,13 @@ def _badge(i: int, matched: dict[int, str], s: dict) -> str:
 def _compare(ev: dict) -> str:
     """One bar per approach: how many of the five planted faults it could answer."""
     rows: list[tuple[str, int, int, str, bool]] = []
-    for r in ev["baseline"]["runs"]:
-        if r["mode"] == "per_fault_query":
-            rows.append((f"TF-IDF retrieval, top {r['k']} chunks per question", r["fully_evidenced"], 0,
-                         f"{r['evidence_found']}/{r['evidence_total']} evidence lines retrieved; root-cause line in {r['cause_found']}/5", False))
-    for key, name, win in (("savant_rag", "Savant on the retrieved chunks", False), ("savant_full", "Savant on the whole bundle", True)):
+    for label, base in (("TF-IDF", ev["baseline"]), ("Embedding", ev.get("baseline_embed") or {"runs": []})):
+        for r in base["runs"]:
+            if r["mode"] == "per_fault_query":
+                rows.append((f"{label} retrieval, top {r['k']} chunks per question", r["fully_evidenced"], 0,
+                             f"{r['evidence_found']}/{r['evidence_total']} evidence lines retrieved; root-cause line in {r['cause_found']}/5", False))
+    for key, name, win in (("savant_rag", "Savant on the TF-IDF chunks", False), ("savant_rag_embed", "Savant on the embedding chunks", False),
+                           ("savant_full", "Savant on the whole bundle", True)):
         x = ev.get(key) or {}
         if x.get("parsed"):
             part = f", {x['faults_partial']} partial ({' '.join(x['faults_partial_ids'])})" if x["faults_partial"] else ""
@@ -179,7 +181,7 @@ def _compare(ev: dict) -> str:
         + (f'<div class="bpart" style="left:{20 * n}%;width:{20 * p}%"></div>' if p else "")
         + f'<span class="bnum">{n}/5{f" + {p} partial" if p else ""}</span></div><div class="bsub">{E(sub)}</div></div>'
         for name, n, p, sub, win in rows)
-    return ('<section><h2>Same five faults, three ways</h2><p class="hint">Retrieval rows: faults whose cause, linking, clause and '
+    return ('<section><h2>Same five faults, every approach</h2><p class="hint">Retrieval rows: faults whose cause, linking, clause and '
             'symptom lines all came back in the top chunks. Savant rows: faults the scorer matched against the hidden ground truth '
             'with the originating change cited; partial means the chain and clause were right but the originating change was not cited.</p>'
             + bars + "</section>")
@@ -192,10 +194,17 @@ def _repeats(ev: dict) -> str:
     rows = "".join(
         f"<tr><td>{E(r['file'])}</td><td>{r['faults_found']}/5</td><td>{r['faults_partial']} {E(' '.join(r['faults_partial_ids']))}</td>"
         f"<td>{r['red_herring_false_positives']}/6</td><td>{r['citations_valid']}/{r['citations_total']}</td>"
-        f"<td>{r['prompt_tokens']:,} / {r['cached_tokens']:,}</td><td>{r['total_s']} s</td><td>\x24{r['cost_usd']:.3f}</td></tr>" for r in reps)
-    return ('<section><h2>Repeated runs</h2><p class="hint">Same bundle, same prompt. The second call hit SubQ\'s prompt cache.</p>'
-            '<table class="base"><tr><th>Run</th><th>Found</th><th>Partial</th><th>Red herrings flagged</th><th>Citations resolve</th>'
-            '<th>Prompt / cached tokens</th><th>Total time</th><th>Cost</th></tr>' + rows + "</table></section>")
+        f"<td>{r['prompt_tokens']:,} / {r['cached_tokens']:,}</td><td>{r['ttft_s']} s / {r['total_s']} s</td><td>\x24{r['cost_usd']:.3f}</td></tr>" for r in reps)
+    agg = ev.get("repeat_aggregate")
+    summary = ""
+    if agg:
+        per = ", ".join(f"{f} {c['found']}/{agg['runs']}" + (f" (+{c['partial']} partial)" if c["partial"] else "") for f, c in agg["per_fault"].items())
+        summary = (f"<p>{agg['found_total']} of {agg['fault_slots']} fault finds over {agg['runs']} runs ({per}); "
+                   f"{agg['red_herring_false_positives']} of {agg['red_herring_slots']} red herrings reported as faults; "
+                   f"{agg['citations_valid']} of {agg['citations_total']} citations resolve; {agg['cache_hit_runs']} of {agg['runs']} runs hit the prompt cache.</p>")
+    return ('<section><h2>Repeated runs</h2><p class="hint">Same bundle, same prompt. Cached tokens show which calls hit SubQ\'s prompt cache.</p>'
+            + summary + '<table class="base"><tr><th>Run</th><th>Found</th><th>Partial</th><th>Red herrings flagged</th><th>Citations resolve</th>'
+            '<th>Prompt / cached tokens</th><th>First token / total</th><th>Cost</th></tr>' + rows + "</table></section>")
 
 
 def _t0(truth: dict | None, run_dir: Path) -> datetime:

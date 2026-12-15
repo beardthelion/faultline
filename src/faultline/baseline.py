@@ -74,11 +74,29 @@ class TfidfRetriever:
 GENERIC_QUERY = "root cause of node reboots resets timeouts errors stale data and latency across the fleet"
 
 
-def run(files: list[tuple[str, str]], truth: dict, ks: tuple[int, ...] = (4, 20, 50)) -> dict:
+RETRIEVERS = ("tfidf", "embed")
+
+
+def make_retriever(name: str, chunks: list[Chunk], cache_dir=None, model=None):
+    if name == "tfidf":
+        return TfidfRetriever(chunks)
+    if name == "embed":
+        from .embed import EmbedRetriever
+
+        return EmbedRetriever(chunks, model=model, cache_dir=cache_dir)
+    raise ValueError(f"unknown retriever {name!r}; choose from {', '.join(RETRIEVERS)}")
+
+
+def run(files: list[tuple[str, str]], truth: dict, ks: tuple[int, ...] = (4, 20, 50), retriever: str = "tfidf",
+        cache_dir=None, model=None) -> dict:
     """Retrieval-only scoring: did the top-k chunks contain each fault's evidence lines?"""
     chunks = chunk_files(files)
-    retr = TfidfRetriever(chunks)
+    retr = make_retriever(retriever, chunks, cache_dir, model)
     out: dict = {"chunks": len(chunks), "chunk_tokens": 512, "runs": []}
+    if retriever != "tfidf":
+        from .embed import model_info
+
+        out = {"retriever": retriever, "model": model_info(), **out}
     for k in ks:
         for mode in ("per_fault_query", "generic_query"):
             faults = []
@@ -100,17 +118,35 @@ def run(files: list[tuple[str, str]], truth: dict, ks: tuple[int, ...] = (4, 20,
     return out
 
 
-def rag_context(files: list[tuple[str, str]], truth: dict, k: int = 8) -> tuple[str, int]:
+def rag_context(files: list[tuple[str, str]], truth: dict, k: int = 8, retriever: str = "tfidf",
+                token_budget: int | None = None, cache_dir=None, model=None) -> tuple[str, int]:
     """The chunks a RAG pipeline retrieves for the operators' symptom questions, as a small prompt prefix.
 
     Uses only the operator_query strings (symptom descriptions an operator would type), never the evidence.
+    Without token_budget: the top k chunks per question. With token_budget: chunks are taken round-robin by rank
+    across the questions until the next one would pass the budget, so two retrievers can be compared at equal size.
     """
+    from .packer import count_tokens
+
     chunks = chunk_files(files)
-    retr = TfidfRetriever(chunks)
+    retr = make_retriever(retriever, chunks, cache_dir, model)
+    queries = [f["operator_query"] for f in truth["faults"]] + [GENERIC_QUERY]
     picked: set[int] = set()
-    for f in truth["faults"]:
-        picked.update(retr.search(f["operator_query"], k))
-    picked.update(retr.search(GENERIC_QUERY, k))
+    if token_budget is None:
+        for q in queries:
+            picked.update(retr.search(q, k))
+    else:
+        ranked = [retr.search(q, 50) for q in queries]
+        used = 0
+        for rank in range(50):
+            for lst in ranked:
+                if rank >= len(lst) or lst[rank] in picked:
+                    continue
+                n = count_tokens(chunks[lst[rank]].text) + 40
+                if used + n > token_budget:
+                    continue
+                picked.add(lst[rank])
+                used += n
     sel = sorted(picked, key=lambda i: (chunks[i].path, chunks[i].start))
     parts = ['<faultline_bundle version="1" mode="retrieved_chunks">',
              "Only retrieved excerpts of the bundle are shown. Each line keeps its original 1-based line number."]

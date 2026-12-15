@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 from . import auditor, baseline, corpus_gen, evaluate, packer, viewer
+from .embed import EmbedUnavailable
 from .subq_client import SubqError
 
 DEFAULT_DENSITY = 0.5
@@ -77,9 +78,12 @@ def cmd_baseline(args) -> dict:
     run = Path(args.run)
     files = packer.read_bundle(run / "bundle")
     t = time.perf_counter()
-    res = baseline.run(files, _truth(run))
-    (run / "baseline.json").write_text(json.dumps(res, indent=1) + "\n")
-    _say(f"TF-IDF baseline over {res['chunks']:,} chunks ({time.perf_counter() - t:.1f}s):")
+    kind = getattr(args, "retriever", "tfidf")
+    res = baseline.run(files, _truth(run), retriever=kind, cache_dir=run / "embed_cache")
+    name = "baseline.json" if kind == "tfidf" else f"baseline_{kind}.json"
+    (run / name).write_text(json.dumps(res, indent=1) + "\n")
+    label = "TF-IDF" if kind == "tfidf" else f"Embedding ({res['model']['model']})"
+    _say(f"{label} baseline over {res['chunks']:,} chunks ({time.perf_counter() - t:.1f}s), wrote {run / name}:")
     for r in res["runs"]:
         _say(f"  top-{r['k']:<2} {r['mode']:<16} evidence lines {r['evidence_found']:>2}/{r['evidence_total']}, "
              f"faults fully evidenced {r['fully_evidenced']}/5, root-cause line retrieved {r['cause_found']}/5")
@@ -90,7 +94,15 @@ def cmd_audit(args) -> dict:
     run = Path(args.run)
     if not os.environ.get("SUBQ_API_KEY"):
         raise SubqError("SUBQ_API_KEY is not set (use 'faultline demo --dry-run' to run everything else without it)")
-    if args.rag:
+    if args.rag and args.retriever == "embed":
+        files = packer.read_bundle(run / "bundle")
+        tf_payload, tf_n = baseline.rag_context(files, _truth(run), k=args.k)
+        budget = packer.count_tokens(tf_payload)
+        payload, n = baseline.rag_context(files, _truth(run), retriever="embed", token_budget=budget, cache_dir=run / "embed_cache")
+        _say(f"embedding RAG comparison: {n} chunks ({packer.count_tokens(payload):,} tokens), budget matched to TF-IDF top-{args.k} "
+             f"({tf_n} chunks, {budget:,} tokens)")
+        out, label = run / "audit_rag_embed.json", f"rag-embed-budget{budget}"
+    elif args.rag:
         files = packer.read_bundle(run / "bundle")
         payload, n = baseline.rag_context(files, _truth(run), k=args.k)
         _say(f"RAG comparison: {n} retrieved chunks ({packer.count_tokens(payload):,} tokens) instead of the whole bundle")
@@ -115,23 +127,29 @@ def cmd_eval(args) -> dict:
     truth = _truth(run)
     corpus = evaluate.load_corpus(run / "bundle")
     stats = json.loads((run / "pack_stats.json").read_text()) if (run / "pack_stats.json").exists() else {}
-    base = json.loads((run / "baseline.json").read_text()) if (run / "baseline.json").exists() else cmd_baseline(args)
+    if (run / "baseline.json").exists():
+        base = json.loads((run / "baseline.json").read_text())
+    else:
+        args.retriever = "tfidf"
+        base = cmd_baseline(args)
     ev = {"seed": truth["seed"], "density": truth["density"],
           "pack": {k: stats.get(k) for k in ("files", "total_tokens", "max_tokens", "sha256")}, "baseline": base}
-    for key, name in (("savant_full", "audit.json"), ("savant_rag", "audit_rag.json")):
+    if (run / "baseline_embed.json").exists():
+        ev["baseline_embed"] = json.loads((run / "baseline_embed.json").read_text())
+    for key, name in (("savant_full", "audit.json"), ("savant_rag", "audit_rag.json"), ("savant_rag_embed", "audit_rag_embed.json")):
         p = run / name
         if p.exists():
             ev[key] = evaluate.score(json.loads(p.read_text()), truth, corpus)
+    fault_ids = [f["id"] for f in truth["faults"]]
     repeats = []
     for p in sorted(run.glob("audit_run*.json")):
-        sc = evaluate.score(json.loads(p.read_text()), truth, corpus)
+        res = json.loads(p.read_text())
+        sc = evaluate.score(res, truth, corpus)
         if sc.get("parsed"):
-            repeats.append({"file": p.name, **{k: sc[k] for k in ("faults_found", "faults_partial", "faults_partial_ids", "findings",
-                            "red_herring_false_positives", "red_herrings_dismissed", "citations_valid", "citations_total",
-                            "ground_truth_evidence_cited", "ground_truth_evidence_total", "prompt_tokens", "cached_tokens",
-                            "completion_tokens", "ttft_s", "total_s", "cost_usd")}})
+            repeats.append(evaluate.repeat_entry(p.name, sc, fault_ids, res.get("started") or (res.get("calls") or [{}])[0].get("started")))
     if repeats:
         ev["repeat_runs"] = repeats
+        ev["repeat_aggregate"] = evaluate.aggregate(repeats, fault_ids)
     evaluate.save(run, ev)
     for key in ("savant_full", "savant_rag"):
         s = ev.get(key)
@@ -200,13 +218,17 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("run")
     pack_opts(sp)
     sp.set_defaults(fn=cmd_pack)
-    sp = sub.add_parser("baseline", help="score the TF-IDF chunk retrieval baseline (no API key)")
+    sp = sub.add_parser("baseline", help="score a chunk retrieval baseline (no API key)")
     sp.add_argument("run")
+    sp.add_argument("--retriever", choices=baseline.RETRIEVERS, default="tfidf",
+                    help="tfidf (default) or embed (needs the optional extra: pip install -e '.[embed]')")
     sp.set_defaults(fn=cmd_baseline)
     sp = sub.add_parser("audit", help="one live Savant call over the packed bundle")
     sp.add_argument("run")
     sp.add_argument("--rag", action="store_true", help="send only the TF-IDF chunks instead (small-context comparison)")
     sp.add_argument("--k", type=int, default=8, help="chunks per question for --rag")
+    sp.add_argument("--retriever", choices=baseline.RETRIEVERS, default="tfidf",
+                    help="with --rag: embed sends embedding-retrieved chunks at the TF-IDF top-k token budget")
     sp.add_argument("--out-name", help="write the full-context audit under another name (repeat runs)")
     sp.set_defaults(fn=cmd_audit)
     sp = sub.add_parser("eval", help="score audits and baseline against the ground truth")
@@ -223,7 +245,7 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--dry-run", action="store_true", help="never call the API (the default unless --live)")
     sp.add_argument("--no-rag", action="store_true", help="skip the RAG-chunks comparison call")
     sp.add_argument("--k", type=int, default=8)
-    sp.set_defaults(fn=cmd_demo, rag=False, out_name=None)
+    sp.set_defaults(fn=cmd_demo, rag=False, out_name=None, retriever="tfidf")
     sp = sub.add_parser("ui", help="local dashboard on 127.0.0.1: build a bundle, audit it live, ask questions")
     sp.add_argument("--run", default="runs/ui", help="run directory the dashboard works in (default %(default)s)")
     sp.add_argument("--port", type=int, default=8787)
@@ -235,7 +257,7 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
     try:
         args.fn(args)
-    except (packer.PackError, SubqError, FileNotFoundError) as exc:
+    except (packer.PackError, SubqError, FileNotFoundError, EmbedUnavailable) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
     return 0

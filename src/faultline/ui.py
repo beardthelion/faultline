@@ -200,7 +200,9 @@ class Dashboard:
         base = self._json("baseline.json") or baseline.run(packer.read_bundle(self.bundle), truth)
         ev = {"seed": truth["seed"], "density": truth["density"],
               "pack": {k: stats.get(k) for k in ("files", "total_tokens", "max_tokens", "sha256")}, "baseline": base}
-        for key, name in (("savant_full", "audit.json"), ("savant_rag", "audit_rag.json")):
+        if self._json("baseline_embed.json"):
+            ev["baseline_embed"] = self._json("baseline_embed.json")
+        for key, name in (("savant_full", "audit.json"), ("savant_rag", "audit_rag.json"), ("savant_rag_embed", "audit_rag_embed.json")):
             res = self._json(name)
             if res and res.get("bundle_sha256") in (None, stats.get("sha256")):
                 ev[key] = evaluate.score(res, truth, corpus)
@@ -356,12 +358,15 @@ class Dashboard:
                 audits[key]["stale"] = bool(st and res.get("bundle_sha256") and res["bundle_sha256"] != st["sha256"])
         ev = self._json("eval.json") or {}
         score = {}
-        for key in ("savant_full", "savant_rag"):
+        for key in ("savant_full", "savant_rag", "savant_rag_embed"):
             s = ev.get(key)
             if s and s.get("parsed"):
                 score[key] = {k: s[k] for k in ("faults_found", "faults_partial", "findings", "red_herring_false_positives",
                                                 "red_herrings_dismissed", "citations_valid", "citations_total")}
-        base = [r for r in (ev.get("baseline") or {}).get("runs", []) if r["mode"] == "per_fault_query"]
+        def rows(b):
+            return [{"k": r["k"], "fully_evidenced": r["fully_evidenced"], "evidence_found": r["evidence_found"],
+                     "evidence_total": r["evidence_total"], "cause_found": r["cause_found"]}
+                    for r in (b or {}).get("runs", []) if r["mode"] == "per_fault_query"]
         return {
             "run": str(self.run),
             "key_present": bool(os.environ.get("SUBQ_API_KEY")),
@@ -374,8 +379,9 @@ class Dashboard:
             "truth": self.truth_path.exists(),
             "audits": audits,
             "score": score,
-            "baseline": [{"k": r["k"], "fully_evidenced": r["fully_evidenced"], "evidence_found": r["evidence_found"],
-                          "evidence_total": r["evidence_total"], "cause_found": r["cause_found"]} for r in base],
+            "baseline": rows(ev.get("baseline")),
+            "baseline_embed": rows(ev.get("baseline_embed")),
+            "embed_model": ((ev.get("baseline_embed") or {}).get("model") or {}).get("model"),
             "asks": self.asks(),
             "job": self.job_view(),
         }

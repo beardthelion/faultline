@@ -164,23 +164,89 @@ def load_corpus(bundle_dir: Path) -> dict[str, list[str]]:
             for p in sorted(bundle_dir.rglob("*")) if p.is_file()}
 
 
+REPEAT_KEYS = ("faults_found", "faults_partial", "faults_partial_ids", "findings", "red_herring_false_positives",
+               "red_herrings_dismissed", "citations_valid", "citations_total", "quotes_matched", "quotes_checked",
+               "ground_truth_evidence_cited", "ground_truth_evidence_total", "prompt_tokens", "cached_tokens",
+               "completion_tokens", "ttft_s", "total_s", "cost_usd")
+
+
+def fault_status(sc: dict, fault_ids: list[str]) -> dict[str, str]:
+    """found (originating change cited), partial (chain matched without it) or missed, per planted fault."""
+    by_id = {m["fault"]: m for m in sc.get("matches", [])}
+    return {f: ("found" if by_id[f]["cause_cited"] else "partial") if f in by_id else "missed" for f in fault_ids}
+
+
+def utc_stamp(ts: str | None) -> str | None:
+    """Any ISO timestamp with an offset, as UTC with a Z suffix."""
+    if not ts:
+        return ts
+    from datetime import datetime, timezone
+
+    for fmt in ("%Y-%m-%dT%H:%M:%S%z", "%Y-%m-%dT%H:%M:%SZ"):
+        try:
+            d = datetime.strptime(ts, fmt)
+        except ValueError:
+            continue
+        if d.tzinfo is None:
+            d = d.replace(tzinfo=timezone.utc)
+        return d.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return ts
+
+
+def repeat_entry(name: str, sc: dict, fault_ids: list[str], started: str | None = None) -> dict:
+    e = {"file": name, **{k: sc[k] for k in REPEAT_KEYS}, "fault_status": fault_status(sc, fault_ids),
+         "red_herrings_flagged_ids": [r["id"] for r in sc["red_herrings"] if r["reported_as_fault"]]}
+    if started:
+        e["started"] = utc_stamp(started)
+    return e
+
+
+def aggregate(repeats: list[dict], fault_ids: list[str]) -> dict:
+    n = len(repeats)
+    per_fault = {f: {s: sum(r["fault_status"][f] == s for r in repeats) for s in ("found", "partial", "missed")} for f in fault_ids}
+    ttft = [r["ttft_s"] for r in repeats]
+    total = [r["total_s"] for r in repeats]
+    return {
+        "runs": n,
+        "per_fault": per_fault,
+        "found_total": sum(r["faults_found"] for r in repeats),
+        "partial_total": sum(r["faults_partial"] for r in repeats),
+        "fault_slots": n * len(fault_ids),
+        "runs_all_found": sum(r["faults_found"] == len(fault_ids) for r in repeats),
+        "red_herring_false_positives": sum(r["red_herring_false_positives"] for r in repeats),
+        "red_herring_slots": n * 6,
+        "citations_valid": sum(r["citations_valid"] for r in repeats),
+        "citations_total": sum(r["citations_total"] for r in repeats),
+        "ttft_s": {"min": min(ttft), "median": sorted(ttft)[n // 2], "max": max(ttft)},
+        "total_s": {"min": min(total), "median": sorted(total)[n // 2], "max": max(total)},
+        "cache_hit_runs": sum((r["cached_tokens"] or 0) > 0 for r in repeats),
+        "cost_usd": round(sum(r["cost_usd"] for r in repeats), 5),
+    }
+
+
 def report_markdown(ev: dict) -> str:
     ps = ev.get("pack", {})
     L = ["# Faultline evaluation", ""]
     L.append(f"Bundle: {ps.get('files')} files, {ps.get('total_tokens', 0):,} tokens (o200k_base), seed {ev['seed']}, density {ev['density']}.")
     L.append("")
-    L.append("## Retrieval baseline (no model, TF-IDF over ~512-token chunks)")
-    L.append("")
-    L.append("| top-k | query | evidence lines retrieved | faults fully evidenced | root-cause line retrieved |")
-    L.append("|---|---|---|---|---|")
-    for r in ev["baseline"]["runs"]:
-        L.append(f"| {r['k']} | {r['mode'].replace('_', ' ')} | {r['evidence_found']}/{r['evidence_total']} | {r['fully_evidenced']}/5 | {r['cause_found']}/5 |")
-    L.append("")
-    for key in ("savant_full", "savant_rag"):
+    tables = [("Retrieval baseline (no model, TF-IDF over ~512-token chunks)", ev["baseline"])]
+    if ev.get("baseline_embed"):
+        m = ev["baseline_embed"].get("model", {})
+        tables.append((f"Retrieval baseline (dense embeddings, {m.get('model')} ONNX, same chunks)", ev["baseline_embed"]))
+    for title, base in tables:
+        L.append(f"## {title}")
+        L.append("")
+        L.append("| top-k | query | evidence lines retrieved | faults fully evidenced | root-cause line retrieved |")
+        L.append("|---|---|---|---|---|")
+        for r in base["runs"]:
+            L.append(f"| {r['k']} | {r['mode'].replace('_', ' ')} | {r['evidence_found']}/{r['evidence_total']} | {r['fully_evidenced']}/5 | {r['cause_found']}/5 |")
+        L.append("")
+    names = {"savant_full": "Savant, whole bundle in one prompt", "savant_rag": "Savant fed only the TF-IDF RAG chunks",
+             "savant_rag_embed": "Savant fed only the embedding RAG chunks (same token budget)"}
+    for key, name in names.items():
         s = ev.get(key)
         if not s:
             continue
-        name = "Savant, whole bundle in one prompt" if key == "savant_full" else "Savant fed only the RAG chunks"
         L.append(f"## {name}")
         L.append("")
         if not s.get("parsed"):
@@ -212,6 +278,30 @@ def report_markdown(ev: dict) -> str:
             L.append("")
     if ev.get("repeat_runs"):
         L.append("## Repeated full-context runs (same bundle, same prompt)")
+        reps = ev["repeat_runs"]
+        fids = list(reps[0]["fault_status"]) if reps and "fault_status" in reps[0] else []
+        if fids:
+            L.append("")
+            L.append("| file | started (UTC) | " + " | ".join(fids) + " | red herrings flagged |")
+            L.append("|---|---|" + "---|" * len(fids) + "---|")
+            for r in reps:
+                L.append(f"| {r['file']} | {r.get('started', '-')} | " + " | ".join(r["fault_status"][f] for f in fids)
+                         + f" | {', '.join(r['red_herrings_flagged_ids']) or 'none'} |")
+        agg = ev.get("repeat_aggregate")
+        if agg:
+            L.append("")
+            L.append(f"Aggregate over {agg['runs']} runs: {agg['found_total']}/{agg['fault_slots']} fault finds, "
+                     f"{agg['partial_total']} partial, {agg['runs_all_found']} of {agg['runs']} runs found all five; "
+                     f"red herrings reported as faults {agg['red_herring_false_positives']}/{agg['red_herring_slots']}; "
+                     f"citations resolving {agg['citations_valid']}/{agg['citations_total']}; first token "
+                     f"{agg['ttft_s']['min']} to {agg['ttft_s']['max']} s (median {agg['ttft_s']['median']}); total "
+                     f"{agg['total_s']['min']} to {agg['total_s']['max']} s; {agg['cache_hit_runs']} of {agg['runs']} runs hit the prompt cache; "
+                     f"cost \x24{agg['cost_usd']:.4f} for all runs.")
+            L.append("")
+            L.append("| fault | found | partial | missed |")
+            L.append("|---|---|---|---|")
+            for f, c in agg["per_fault"].items():
+                L.append(f"| {f} | {c['found']}/{agg['runs']} | {c['partial']}/{agg['runs']} | {c['missed']}/{agg['runs']} |")
         L.append("")
         L.append("| file | found | partial | findings | red herrings flagged | citations resolve | evidence cited | prompt / cached / output | first token / total | cost |")
         L.append("|---|---|---|---|---|---|---|---|---|---|")

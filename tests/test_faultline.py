@@ -265,3 +265,30 @@ def test_client_retries_stream_closed_early(monkeypatch):
 
     text, tel = subq_client.chat("s", "u", progress=False, transport=httpx.MockTransport(handler))
     assert text == "fine" and len(calls) == 2 and tel.attempts == 2
+
+
+def test_repeat_aggregate_counts_found_partial_missed():
+    from faultline import evaluate
+
+    ids = ["F1", "F2"]
+
+    def sc(found, partial, fp, cached):
+        m = [{"fault": "F1", "cause_cited": True}] if found else []
+        if partial:
+            m.append({"fault": "F2", "cause_cited": False})
+        return {"matches": m, "faults_found": int(found), "faults_partial": int(partial), "faults_partial_ids": ["F2"] if partial else [],
+                "findings": 2, "red_herring_false_positives": fp, "red_herrings_dismissed": 6 - fp, "citations_valid": 9,
+                "citations_total": 10, "quotes_matched": 9, "quotes_checked": 10, "ground_truth_evidence_cited": 5,
+                "ground_truth_evidence_total": 10, "prompt_tokens": 100, "cached_tokens": cached, "completion_tokens": 5,
+                "ttft_s": 10.0, "total_s": 12.0, "cost_usd": 0.01,
+                "red_herrings": [{"id": "R1", "reported_as_fault": fp > 0}]}
+
+    reps = [evaluate.repeat_entry("a", sc(True, True, 0, 0), ids, "2026-12-15T12:20:24-0600"),
+            evaluate.repeat_entry("b", sc(False, False, 1, 90), ids)]
+    assert reps[0]["started"] == "2026-12-15T18:20:24Z"
+    assert reps[0]["fault_status"] == {"F1": "found", "F2": "partial"}
+    assert reps[1]["fault_status"] == {"F1": "missed", "F2": "missed"} and reps[1]["red_herrings_flagged_ids"] == ["R1"]
+    agg = evaluate.aggregate(reps, ids)
+    assert agg["per_fault"]["F1"] == {"found": 1, "partial": 0, "missed": 1}
+    assert agg["found_total"] == 1 and agg["fault_slots"] == 4 and agg["cache_hit_runs"] == 1
+    assert agg["red_herring_false_positives"] == 1 and agg["citations_valid"] == 18
