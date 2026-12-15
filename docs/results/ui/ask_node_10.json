@@ -1,0 +1,144 @@
+{
+ "question": "What changed on node-10 before the broker latency on node-04 and node-08, and which document clause does it violate?",
+ "answer": "On 2026-11-02 the fan floor on node-10 was lowered from min_pwm 40 to 20 (CHG-2305, implemented 02:40Z) to quiet the rack after noise complaint OPS-118 from the line office [1]. The baseline snapshot still records min_pwm: 40 [2], while the incident snapshot records min_pwm: 20 [3]; from 02:40Z node-10's fans settled at PWM 34 [4], below the previous floor of 40.\n\nThis violates EG-410 Hardware Reference rev B \u00a76.4: above 85 C junction the memory controller throttles and network packet processing latency rises sharply, and 'Sustained operation above 85 C requires a minimum fan duty of 35 %' [5]. Node-10 ran hot for hours on 11-03, reaching soc_c 91.4 C with fan_pwm 34 [6], and the board logged 'eg410-thermal: tj 86 C, memc throttle level 2 engaged' at 18:51Z [7].\n\nThe downstream symptom is the broker latency: node-04's publisher logged 'ack latency 2310 ms from 10.20.0.10:8883, shedding QoS0 frames' at 19:12Z [8], and node-08 logged the same at 19:14Z [9]. The corrective action is to restore a fan floor of at least 35 % (ideally the original 40) on node-10.",
+ "citations": [
+  {
+   "file_path": "tickets/change_log.md",
+   "line_start": 24,
+   "line_end": 24,
+   "timestamp": "",
+   "manual_clause": "CHG-2305",
+   "quote": "lower fan min_pwm 40 -> 20 after noise complaint OPS-118 from line office",
+   "role": "",
+   "valid": true
+  },
+  {
+   "file_path": "config/baseline/node-10.yaml",
+   "line_start": 17,
+   "line_end": 17,
+   "timestamp": "",
+   "manual_clause": "",
+   "quote": "min_pwm: 40",
+   "role": "",
+   "valid": true
+  },
+  {
+   "file_path": "config/incident/node-10.yaml",
+   "line_start": 17,
+   "line_end": 17,
+   "timestamp": "",
+   "manual_clause": "",
+   "quote": "min_pwm: 20",
+   "role": "",
+   "valid": true
+  },
+  {
+   "file_path": "logs/node-10/sensors.jsonl",
+   "line_start": 9,
+   "line_end": 9,
+   "timestamp": "",
+   "manual_clause": "",
+   "quote": "\"fan_pwm\": 34, \"fan_rpm\": 1746",
+   "role": "",
+   "valid": true
+  },
+  {
+   "file_path": "docs/datasheets/EG-410_gateway.md",
+   "line_start": 202,
+   "line_end": 202,
+   "timestamp": "",
+   "manual_clause": "\u00a76.4 Thermal",
+   "quote": "Sustained operation above 85 C requires a minimum fan duty of 35 %.",
+   "role": "",
+   "valid": true
+  },
+  {
+   "file_path": "logs/node-10/sensors.jsonl",
+   "line_start": 119,
+   "line_end": 119,
+   "timestamp": "",
+   "manual_clause": "",
+   "quote": "\"soc_c\": 91.4, \"board_c\": 58.7, \"fan_pwm\": 34",
+   "role": "",
+   "valid": true
+  },
+  {
+   "file_path": "logs/node-10/dmesg.log",
+   "line_start": 9,
+   "line_end": 9,
+   "timestamp": "",
+   "manual_clause": "\u00a76.4 Thermal",
+   "quote": "eg410-thermal: tj 86 C, memc throttle level 2 engaged",
+   "role": "",
+   "valid": true
+  },
+  {
+   "file_path": "logs/node-04/syslog.log",
+   "line_start": 195,
+   "line_end": 195,
+   "timestamp": "",
+   "manual_clause": "",
+   "quote": "ack latency 2310 ms from 10.20.0.10:8883, shedding QoS0 frames",
+   "role": "",
+   "valid": true
+  },
+  {
+   "file_path": "logs/node-08/syslog.log",
+   "line_start": 193,
+   "line_end": 193,
+   "timestamp": "",
+   "manual_clause": "",
+   "quote": "ack latency 2310 ms from 10.20.0.10:8883, shedding QoS0 frames",
+   "role": "",
+   "valid": true
+  }
+ ],
+ "confidence": 0.9,
+ "parse_notes": [],
+ "bundle_sha256": "3687398a27611dcc3cf75290a3a00c529d7a0bac41befea9805d3b51bf3c1743",
+ "telemetry": {
+  "model": "subq-savant-1.4",
+  "prompt_tokens": 560583,
+  "cached_tokens": 0,
+  "completion_tokens": 4969,
+  "ttft_s": 47.5,
+  "total_s": 51.9,
+  "cost_usd": 0.05854,
+  "finish_reason": "stop",
+  "attempts": 1,
+  "usage_reported": true
+ },
+ "asked": "2026-12-15T20:51:11Z",
+ "keyword_baseline": [
+  {
+   "path": "docs/runbooks/fleet_runbook.md",
+   "start": 33,
+   "end": 65,
+   "text": "33| - Broker queue depth above 10k for 5 min pages the on-call.\n34| \n35| ## 3. Daily checks\n36| \n37| - Close the ticket only after 24 h without recurrence.\n38| - Check the dashboard for red tiles at shift start.\n39| - Changes outside MW-3 need a CHG ticket approved by the site lead.\n40| - Check the dashboard for red tiles at shift start.\n41| - Snapshot retention is 14 days on the gateway.\n42| - Check the dashboard for red tiles at shift start.\n43| - Use the vendor manual as the source of truth for thresholds; dashboard defaults are generic.\n44| - Record every manual intervention in the workaround log with the node and time.\n45| - Close the ticket only after 24 h without recurrence.\n46| - Verify chrony offset below 50 ms on all nodes."
+  },
+  {
+   "path": "docs/manuals/SW-24P_switch.md",
+   "start": 175,
+   "end": 187,
+   "text": "175| | tSU | 45.50 | 50.05 | 59.15 | kHz |\n176| | tHD | 60.68 | 66.75 | 78.89 | kHz |\n177| \n178| The reset value is loaded on power-on reset and on watchdog reset, but not on soft reset. Timing measured at 50 % of the supply swing with a 15 pF load.\n179| Characterised on the reference design with the recommended layout; not production tested. Production units are screened at 85 C; values at other temperatures are characterised.\n180| \n181| ## 8. Port power saving\n182| \n183| 8.1 Energy Efficient Ethernet is enabled by default on copper ports.\n184| 8.2 Ports in the maintenance VLAN with no LLDP neighbour are power-cycled every 6 hours by the port power-save scheduler. The attached host sees link down and link up within about 3 s. This is expected and needs no action.\n185| 8.3 Power saving can be disabled per port with 'no power-save'.\n186| \n187| Document revision history is maintained by the vendor portal. This copy was exported for site use."
+  },
+  {
+   "path": "docs/runbooks/fleet_runbook.md",
+   "start": 1,
+   "end": 32,
+   "text": "1| # Edge fleet operations runbook\n2| \n3| ## 1. Scope\n4| \n5| - Changes outside MW-3 need a CHG ticket approved by the site lead.\n6| - Record every manual intervention in the workaround log with the node and time.\n7| - Use the vendor manual as the source of truth for thresholds; dashboard defaults are generic.\n8| - Record every manual intervention in the workaround log with the node and time.\n9| - Changes outside MW-3 need a CHG ticket approved by the site lead.\n10| - Close the ticket only after 24 h without recurrence.\n11| - Verify chrony offset below 50 ms on all nodes.\n12| - Check the dashboard for red tiles at shift start.\n13| - Verify chrony offset below 50 ms on all nodes.\n14| - Escalate to tier 2 after two unexplained reboots of the same node in 24 h."
+  },
+  {
+   "path": "docs/datasheets/VX-2_vision_module.md",
+   "start": 154,
+   "end": 167,
+   "text": "154| | IQ | 64.09 | 70.49 | 83.31 | mV |\n155| | VDD_CORE | 31.15 | 34.27 | 40.50 | kHz |\n156| | tRISE | 106.18 | 116.79 | 138.03 | mV |\n157| | tPD | 53.16 | 58.48 | 69.11 | ns |\n158| | VREF | 66.60 | 73.26 | 86.58 | us |\n159| \n160| Measured with a 10 cm lead and the decoupling network described in the layout guide. Guaranteed by design and characterisation.\n161| \n162| ## 5. Power\n163| \n164| 5.1 Input range 9 V to 14 V; the module rides through sags to 9 V.\n165| 5.2 With the performance governor the module draws up to 42 W during inference bursts; with schedutil it averages 22 W.\n166| \n167| Document revision history is maintained by the vendor portal. This copy was exported for site use."
+  },
+  {
+   "path": "docs/datasheets/EG-410_gateway.md",
+   "start": 203,
+   "end": 211,
+   "text": "203| 6.5 Thermal throttle releases below 80 C.\n204| \n205| ## 9. Errata and known behaviours\n206| \n207| 9.1 On every boot the kernel marks clocksource tsc as unstable and switches to arch_sys_counter. This is expected on this SoC and has no effect on timekeeping.\n208| 9.2 Board rev A only: ADC channel 3 (12 V input sense) reads 0.6 V low. True input voltage = reading + 0.6 V. Fixed on rev B. Do not act on 12 V readings from rev A boards without applying the offset.\n209| 9.3 USB port 2 may enumerate at full speed with some hubs.\n210| \n211| Document revision history is maintained by the vendor portal. This copy was exported for site use."
+  }
+ ]
+}

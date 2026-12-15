@@ -8,12 +8,14 @@ harness and pinout tables, and the change, RMA and operator tickets. Savant read
 root causes, each tied to the originating change, every linking hop, the datasheet clause that was violated, and the
 symptom, with file and line citations that the scorer checks against the corpus.
 
-![Faultline dashboard: load a bundle, ask Savant a question live, read the cited answer beside the keyword baseline, open a cited corpus line, read the report](docs/media/ui.gif)
+![Faultline dashboard: the bundle ledger, Savant scores beside the TF-IDF and embedding retrieval baselines, a live question, the cited answer, a cited corpus line, and the report's comparison](docs/media/ui.gif)
 
 The dashboard (`faultline ui`, below) in a real recorded session on the default 553k-token bundle: the bundle
-ledger, a typed question, the live call's progress, the answer with checked citations beside the keyword baseline, a
-cited line opened in the corpus, and the report. Sped up; the full recording is [ui.mp4](docs/media/ui.mp4). The
-call shown took 38.7 s, 560,512 of 560,578 prompt tokens came from cache, and it cost $0.007.
+ledger; the scores for Savant on the whole bundle, on TF-IDF chunks and on embedding chunks, above both retrieval
+baselines; a typed question and the live call's progress; the answer with checked citations beside the keyword
+baseline; a cited line opened in the corpus; and the report's every-approach comparison. Sped-up parts are labelled
+with their speed; the full recording is [ui.mp4](docs/media/ui.mp4). The call shown took 51.9 s (first token 47.5 s),
+none of its 560,583 prompt tokens came from cache, 9 of 9 citations resolve, and it cost $0.059.
 
 ## Why this needs a long context
 
@@ -155,9 +157,11 @@ click from the corpus line.
 
 ![Faultline dashboard: bundle ledger, audit with live progress, scores against ground truth](docs/media/ui.png)
 
-[ui.mp4](docs/media/ui.mp4) is a real session recorded 2026-12-15 with headless Chrome against the default bundle: the
-ledger, a typed question, the live call's progress panel, the answer beside the keyword baseline, a citation opened in
-the corpus, and the report. The waiting part is sped up 3x; a title card gives the measured numbers for that call.
+[ui.mp4](docs/media/ui.mp4) is a real session recorded 2026-12-15 with headless Chrome against a copy of the default
+run with its cached audits and both baselines loaded: the ledger, the score panel with the TF-IDF and embedding
+baselines, a typed question, the live call's progress panel, the answer beside the keyword baseline, a citation
+opened in the corpus, and the report's comparison bars. The wait for the model is sped up 4x and labelled; a title
+card gives the measured numbers for that call. The only live call in it is the question.
 
 ```bash
 export SUBQ_API_KEY=...                                  # read by the server process only, never sent to the page
@@ -190,15 +194,16 @@ What it does:
   finds, red herrings flagged, citations that resolve, next to the retrieval baseline (and the embedding baseline when
   `baseline_embed.json` exists in the run dir). Results from before a bundle change are marked stale.
 
-Measured in the dashboard on 2026-12-15 (CT), default bundle (552,783 o200k tokens), two live questions:
+Measured in the dashboard on 2026-12-15 (CT), default bundle (552,783 o200k tokens), three live questions:
 
 | Question | First token | Total | Prompt tokens (cached) | Cost | Citations that resolve |
 |---|---|---|---|---|---|
 | Which nodes on psu-b reset, what change came before the resets, and which document clause says that change is unsafe? | 77.0 s | 84.4 s | 560,582 (0) | $0.063 | 13 of 15 |
 | Why are the node-02 meter frames corrupted after the RMA, and what in the bundle proves it? | 28.5 s | 38.7 s | 560,578 (560,512) | $0.007 | 7 of 7 |
+| What changed on node-10 before the broker latency on node-04 and node-08, and which document clause does it violate? (recorded in ui.mp4) | 47.5 s | 51.9 s | 560,583 (0) | $0.059 | 9 of 9 |
 
-Both answers trace the planted cause (F1, the node-03 governor change overloading psu-b channel B; F5, the rev C
-carrier's GPIO17 driving RS-485 DE). The two citations that do not resolve point at the right lines but copy one
+All three answers trace the planted cause (F1, the node-03 governor change overloading psu-b channel B; F5, the rev
+C carrier's GPIO17 driving RS-485 DE; F4, node-10's fan floor lowered below the EG-410's 35 % minimum above 85 C). The two citations that do not resolve point at the right lines but copy one
 number wrong (5.03 quoted as 5.01, 12.05 as 12.07). The keyword baseline's top 5 chunks for the first question were
 datasheet tables, none of them about psu-b. Full answers are in `docs/results/ui/`.
 

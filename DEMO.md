@@ -205,22 +205,29 @@ Recorded 2026-12-15 (CT) on a copy of the default run (552,783 o200k tokens, 94 
 scores loaded. Command:
 
 ```bash
-faultline ui --run runs/ui-demo --port 8787
+faultline ui --run runs/ui-demo --port 8787     # first two questions
+faultline ui --run runs/ui-demo2 --port 8787    # third question, recorded in docs/media/ui.mp4 and ui.gif
 ```
 
-Two questions typed into the Ask box, each a live call over the whole bundle. Answers with citations and the keyword
+Three questions typed into the Ask box, each a live call over the whole bundle. The third was asked on a fresh copy of
+the default run that also had the embedding baseline loaded, for the current recording. Answers with citations and the keyword
 baseline's top chunks are in `docs/results/ui/`.
 
 | Question | First token | Total | Prompt tokens (cached) | Output tokens | Cost | Citations that resolve |
 |---|---|---|---|---|---|---|
 | Which nodes on psu-b reset, what change came before the resets, and which document clause says that change is unsafe? | 77.0 s | 84.4 s | 560,582 (0) | 13,534 | $0.063 | 13 of 15 |
 | Why are the node-02 meter frames corrupted after the RMA, and what in the bundle proves it? | 28.5 s | 38.7 s | 560,578 (560,512) | 2,774 | $0.007 | 7 of 7 |
+| What changed on node-10 before the broker latency on node-04 and node-08, and which document clause does it violate? | 47.5 s | 51.9 s | 560,583 (0) | 4,969 | $0.059 | 9 of 9 |
 
 The first answer names node-07 as the psu-b node that resets, ties it to CHG-2291 (node-03 governor to performance),
 the node-03 and psu-b current rise, the 10.91 V foldback sags a minute before each watchdog reset, PB-300 section 4.3
 and PS-1200 Appendix C.2. The two unresolved citations quote a real line with one digit wrong. The second answer names
 the rev C carrier from the RMA, the CX-7 errata on J5 pin 11 driving RS-485 DE, the pinout change and the GPIO17
 heartbeat overlay left in node-02's incident config.
+The third names CHG-2305 lowering node-10's fan floor from min_pwm 40 to 20, the baseline and incident snapshots,
+the fans settling at PWM 34, EG-410 section 6.4 (35 % minimum duty above 85 C), node-10 reaching 91.4 C with memory
+throttle, and the ack latency on node-04 and node-08. The dashboard shows 53.4 s elapsed for that job; 51.9 s of it
+is the SubQ call, the rest is the keyword search and citation checks.
 
 One attempt at the second question before the recorded one ended with the stream closing after 66 s with no answer,
 no usage block and no `[DONE]`. SubQ reported nothing for it, so its cost is unknown; the recorded attempt's prefix was
