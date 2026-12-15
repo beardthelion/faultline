@@ -1,0 +1,201 @@
+"""Scores an audit against the planted ground truth and checks every citation against the corpus."""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+from .auditor import all_citations
+
+SLACK = 3  # lines of tolerance when matching a citation to a ground-truth line
+
+
+def _norm(s: str) -> str:
+    return re.sub(r"\s+", " ", s.lower()).strip()
+
+
+def _cites(cits: list[dict], file: str, line: int) -> bool:
+    return any(c and c["file_path"] == file and c["line_start"] - SLACK <= line <= c["line_end"] + SLACK for c in cits)
+
+
+def _finding_cits(rc: dict) -> list[dict]:
+    return rc["citations"] + [s["citation"] for s in rc["symptoms"] if s.get("citation")]
+
+
+def _finding_text(rc: dict) -> str:
+    parts = [rc["title"], rc["mechanism"], rc["cause_node"], " ".join(rc["affected_nodes"])]
+    parts += [c["quote"] + " " + c["manual_clause"] for c in rc["citations"]]
+    return _norm(" ".join(parts))
+
+
+def _terms_hit(text: str, groups: list[list[str]]) -> bool:
+    return all(any(t in text for t in g) for g in groups)
+
+
+def check_citation(c: dict, corpus: dict[str, list[str]]) -> dict:
+    lines = corpus.get(c["file_path"])
+    res = {"file_exists": lines is not None, "range_ok": False, "quote_checked": bool(c.get("quote")), "quote_ok": False}
+    if lines is None:
+        return res | {"valid": False}
+    res["range_ok"] = 1 <= c["line_start"] <= c["line_end"] <= len(lines)
+    if res["quote_checked"]:
+        lo, hi = max(0, c["line_start"] - 1 - 2), min(len(lines), c["line_end"] + 2)
+        window = _norm(" ".join(lines[lo:hi]))
+        q = _norm(c["quote"]).strip(".\u2026 ")
+        pieces = [p for p in re.split(r"\.\.\.|\u2026", q) if p.strip()]
+        res["quote_ok"] = bool(pieces) and all(_norm(p)[:80] in window for p in pieces)
+    res["valid"] = res["range_ok"] and (res["quote_ok"] or not res["quote_checked"])
+    return res
+
+
+def score(audit_result: dict, truth: dict, corpus: dict[str, list[str]]) -> dict:
+    a = audit_result.get("audit")
+    if not a:
+        return {"label": audit_result.get("label"), "parsed": False}
+    findings = a["root_causes"]
+    faults = truth["faults"]
+
+    pairs = []
+    for fi, rc in enumerate(findings):
+        cits = _finding_cits(rc)
+        text = _finding_text(rc)
+        for gi, f in enumerate(faults):
+            hits = [e for e in f["evidence"] if _cites(cits, e["file"], e["line"])]
+            cause_hit = any(e["role"] == "cause" for e in hits)
+            text_ok = _terms_hit(text, f["terms"]) and f["cause_node"] in text
+            matched = (cause_hit and len(hits) >= 2) or (text_ok and len(hits) >= 1)
+            if matched:
+                pairs.append((len(hits) + 2 * text_ok, fi, gi, hits, text_ok))
+    pairs.sort(key=lambda p: (-p[0], p[1], p[2]))
+    used_f: set[int] = set()
+    used_g: set[int] = set()
+    matches: dict[int, dict] = {}
+    for _s, fi, gi, hits, text_ok in pairs:
+        if fi in used_f or gi in used_g:
+            continue
+        used_f.add(fi)
+        used_g.add(gi)
+        f = faults[gi]
+        roles = {e["role"] for e in hits}
+        matches[gi] = {"fault": f["id"], "finding_rank": findings[fi]["rank"], "finding_title": findings[fi]["title"],
+                       "evidence_cited": len(hits), "evidence_total": len(f["evidence"]),
+                       "evidence_marks": [e["mark"] for e in hits], "clause_cited": "clause" in roles,
+                       "cause_cited": "cause" in roles, "symptom_cited": "symptom" in roles, "text_match": text_ok}
+
+    rh_out = []
+    dismiss_text = [(_norm(d["title"] + " " + d["why_benign"] + " " + d["node"]), d["citations"]) for d in a["dismissed"]]
+    for r in truth["red_herrings"]:
+        ev = r["evidence"]
+        flagged = []
+        for fi, rc in enumerate(findings):
+            if fi in used_f:
+                continue
+            cits = _finding_cits(rc)
+            if any(_cites(cits, e["file"], e["line"]) for e in ev) or (_terms_hit(_finding_text(rc), r["terms"]) and r["node"] in _finding_text(rc)):
+                flagged.append(rc["rank"])
+        dismissed = any(any(_cites(cits, e["file"], e["line"]) for e in ev) or (_terms_hit(t, r["terms"]) and r["node"] in t)
+                        for t, cits in dismiss_text)
+        rh_out.append({"id": r["id"], "title": r["title"], "reported_as_fault": bool(flagged), "finding_ranks": flagged,
+                       "dismissed_with_reason": dismissed})
+
+    checks = [check_citation(c, corpus) for c in all_citations(a) if c]
+    n_valid = sum(c["valid"] for c in checks)
+    q_checked = sum(c["quote_checked"] for c in checks)
+    q_ok = sum(c["quote_ok"] for c in checks)
+
+    tp = len(matches)
+    precision = tp / len(findings) if findings else 0.0
+    recall = tp / len(faults)
+    ev_total = sum(len(f["evidence"]) for f in faults)
+    ev_cited = sum(m["evidence_cited"] for m in matches.values())
+    return {
+        "label": audit_result.get("label"),
+        "parsed": True,
+        "parse_notes": audit_result.get("parse_notes", []),
+        "findings": len(findings),
+        "faults_found": tp,
+        "faults_total": len(faults),
+        "precision": round(precision, 3),
+        "recall": round(recall, 3),
+        "f1": round(2 * precision * recall / (precision + recall), 3) if tp else 0.0,
+        "matches": [matches[g] for g in sorted(matches)],
+        "missed": [f["id"] for gi, f in enumerate(faults) if gi not in matches],
+        "unmatched_findings": [rc["rank"] for fi, rc in enumerate(findings) if fi not in used_f],
+        "ground_truth_evidence_cited": ev_cited,
+        "ground_truth_evidence_total": ev_total,
+        "red_herrings": rh_out,
+        "red_herring_false_positives": sum(r["reported_as_fault"] for r in rh_out),
+        "red_herring_fp_rate": round(sum(r["reported_as_fault"] for r in rh_out) / len(rh_out), 3),
+        "red_herrings_dismissed": sum(r["dismissed_with_reason"] for r in rh_out),
+        "citations_total": len(checks),
+        "citations_valid": n_valid,
+        "citation_accuracy": round(n_valid / len(checks), 3) if checks else 0.0,
+        "quotes_checked": q_checked,
+        "quotes_matched": q_ok,
+        "prompt_tokens": audit_result.get("prompt_tokens"),
+        "cached_tokens": audit_result.get("cached_tokens"),
+        "completion_tokens": audit_result.get("completion_tokens"),
+        "ttft_s": audit_result.get("ttft_s"),
+        "total_s": audit_result.get("total_s"),
+        "cost_usd": audit_result.get("cost_usd"),
+        "calls": len(audit_result.get("calls", [])),
+    }
+
+
+def load_corpus(bundle_dir: Path) -> dict[str, list[str]]:
+    return {p.relative_to(bundle_dir).as_posix(): p.read_text(encoding="utf-8").rstrip("\n").split("\n")
+            for p in sorted(bundle_dir.rglob("*")) if p.is_file()}
+
+
+def report_markdown(ev: dict) -> str:
+    ps = ev.get("pack", {})
+    L = ["# Faultline evaluation", ""]
+    L.append(f"Bundle: {ps.get('files')} files, {ps.get('total_tokens', 0):,} tokens (o200k_base), seed {ev['seed']}, density {ev['density']}.")
+    L.append("")
+    L.append("## Retrieval baseline (no model, TF-IDF over ~512-token chunks)")
+    L.append("")
+    L.append("| top-k | query | evidence lines retrieved | faults fully evidenced | root-cause line retrieved |")
+    L.append("|---|---|---|---|---|")
+    for r in ev["baseline"]["runs"]:
+        L.append(f"| {r['k']} | {r['mode'].replace('_', ' ')} | {r['evidence_found']}/{r['evidence_total']} | {r['fully_evidenced']}/5 | {r['cause_found']}/5 |")
+    L.append("")
+    for key in ("savant_full", "savant_rag"):
+        s = ev.get(key)
+        if not s:
+            continue
+        name = "Savant, whole bundle in one prompt" if key == "savant_full" else "Savant fed only the RAG chunks"
+        L.append(f"## {name}")
+        L.append("")
+        if not s.get("parsed"):
+            L.append("Answer could not be parsed.")
+            continue
+        L.append("| metric | value |")
+        L.append("|---|---|")
+        L.append(f"| faults found (recall) | {s['faults_found']}/{s['faults_total']} ({s['recall']:.0%}) |")
+        L.append(f"| findings reported / precision | {s['findings']} / {s['precision']:.0%} |")
+        L.append(f"| red herrings reported as faults | {s['red_herring_false_positives']}/6 |")
+        L.append(f"| red herrings dismissed with a reason | {s['red_herrings_dismissed']}/6 |")
+        L.append(f"| ground-truth evidence lines cited | {s['ground_truth_evidence_cited']}/{s['ground_truth_evidence_total']} |")
+        L.append(f"| citations that resolve to real lines | {s['citations_valid']}/{s['citations_total']} ({s['citation_accuracy']:.0%}) |")
+        L.append(f"| quotes found at the cited lines | {s['quotes_matched']}/{s['quotes_checked']} |")
+        L.append(f"| prompt / cached / output tokens | {s['prompt_tokens']:,} / {s['cached_tokens']:,} / {s['completion_tokens']:,} |")
+        L.append(f"| time to first token / total | {s['ttft_s']} s / {s['total_s']} s |")
+        L.append(f"| cost at list price | \x24{s['cost_usd']:.4f} |")
+        L.append("")
+        if s["matches"]:
+            L.append("| fault | finding | evidence cited | clause | cause | symptom |")
+            L.append("|---|---|---|---|---|---|")
+            for m in s["matches"]:
+                L.append(f"| {m['fault']} | #{m['finding_rank']} {m['finding_title']} | {m['evidence_cited']}/{m['evidence_total']} | "
+                         f"{'yes' if m['clause_cited'] else 'no'} | {'yes' if m['cause_cited'] else 'no'} | {'yes' if m['symptom_cited'] else 'no'} |")
+            L.append("")
+        if s["missed"]:
+            L.append(f"Missed: {', '.join(s['missed'])}.")
+            L.append("")
+    return "\n".join(L) + "\n"
+
+
+def save(run_dir: Path, ev: dict) -> None:
+    (run_dir / "eval.json").write_text(json.dumps(ev, indent=1) + "\n", encoding="utf-8")
+    (run_dir / "report.md").write_text(report_markdown(ev), encoding="utf-8")
