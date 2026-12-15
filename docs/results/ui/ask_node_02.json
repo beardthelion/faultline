@@ -1,0 +1,124 @@
+{
+ "question": "Why are the node-02 meter frames corrupted after the RMA, and what in the bundle proves it?",
+ "answer": "After the RMA, node-02's meter frames are corrupted because the replacement CX-7 carrier is a rev C board whose J5 pin 11 now drives the RS-485 driver-enable (DE) line, while node-02 still has a GPIO17 heartbeat-LED overlay that toggles that pin. The RMA entry records that the failed rev B board (CX7B-0193) was replaced with a rev C board (CX7C-0021) and that the vendor called it \"drop-in compatible\" [1]. The CX-7 manual's errata says the opposite for this pin: on rev C, J5 pin 11 (GPIO17), unused on rev B, drives the DE input of the UART2 RS-485 transceiver, and \"any device tree overlay or LED trigger that claims GPIO17 will toggle DE and corrupt RS-485 traffic on UART2\" [2]. The pinout confirms pin 11 changed from \"GPIO17 (user)\" on rev B to \"GPIO17 / RS485_DE (UART2)\" on rev C [3].\n\nThe bundle proves the overlay was left in place and bound to the new board: the incident config for node-02 still declares `gpio17: heartbeat_led` for J5 pin 11 [4], and node-02's dmesg after the swap shows \"Machine model: CX-7 rev C\" followed by \"leds-gpio: heartbeat_led bound to GPIO17 (trigger: heartbeat)\" [5]. Because the heartbeat trigger flips the pin continuously, the RS-485 DE line is toggled during meter polling; the resulting corruption shows up in node-02's syslog as repeated `meterd[905]: slave 0x11 reply discarded: short frame (5 of 9 bytes)` entries [6].\n\nThe remedy indicated by the datasheet is to remove the GPIO17 overlay/LED trigger from node-02's device tree before operating a rev C carrier [2]; the bundle contains no record of that overlay having been removed. Note that the overlay existed in the pre-RMA baseline too [7], but it was harmless on the rev B board where pin 11 was a plain user GPIO.",
+ "citations": [
+  {
+   "file_path": "tickets/rma_history.md",
+   "line_start": 22,
+   "line_end": 22,
+   "timestamp": "",
+   "manual_clause": "",
+   "quote": "Replaced with spare CX-7 rev C s/n CX7C-0021, vendor confirms drop-in compatible.",
+   "role": "",
+   "valid": true
+  },
+  {
+   "file_path": "docs/datasheets/CX-7_carrier.md",
+   "line_start": 214,
+   "line_end": 214,
+   "timestamp": "",
+   "manual_clause": "CX-7 Hardware Manual rev C, Appendix C.3",
+   "quote": "Rev C pin change: J5 pin 11 (GPIO17), unused on rev B, drives the DE (driver enable) input of the UART2 RS-485 transceiver on rev C. Any device tree overlay or LED trigger that claims GPIO17 will toggle DE and corrupt RS-485 traffic on UART2. Remove such overlays before installing a rev C board.",
+   "role": "",
+   "valid": true
+  },
+  {
+   "file_path": "docs/schematics/CX-7_pinout.md",
+   "line_start": 15,
+   "line_end": 15,
+   "timestamp": "",
+   "manual_clause": "",
+   "quote": "| 11 | GPIO17 (user) | GPIO17 / RS485_DE (UART2) |",
+   "role": "",
+   "valid": true
+  },
+  {
+   "file_path": "config/incident/node-02.yaml",
+   "line_start": 24,
+   "line_end": 25,
+   "timestamp": "",
+   "manual_clause": "",
+   "quote": "gpio_overlays:  gpio17: heartbeat_led   # status LED on J5 pin 11",
+   "role": "",
+   "valid": true
+  },
+  {
+   "file_path": "logs/node-02/dmesg.log",
+   "line_start": 6,
+   "line_end": 7,
+   "timestamp": "",
+   "manual_clause": "",
+   "quote": "Machine model: CX-7 rev C ... leds-gpio: heartbeat_led bound to GPIO17 (trigger: heartbeat)",
+   "role": "",
+   "valid": true
+  },
+  {
+   "file_path": "logs/node-02/syslog.log",
+   "line_start": 75,
+   "line_end": 75,
+   "timestamp": "",
+   "manual_clause": "",
+   "quote": "meterd[905]: slave 0x11 reply discarded: short frame (5 of 9 bytes)",
+   "role": "",
+   "valid": true
+  },
+  {
+   "file_path": "config/baseline/node-02.yaml",
+   "line_start": 24,
+   "line_end": 25,
+   "timestamp": "",
+   "manual_clause": "",
+   "quote": "gpio_overlays:  gpio17: heartbeat_led   # status LED on J5 pin 11",
+   "role": "",
+   "valid": true
+  }
+ ],
+ "confidence": 0.93,
+ "parse_notes": [],
+ "bundle_sha256": "3687398a27611dcc3cf75290a3a00c529d7a0bac41befea9805d3b51bf3c1743",
+ "telemetry": {
+  "model": "subq-savant-1.4",
+  "prompt_tokens": 560578,
+  "cached_tokens": 560512,
+  "completion_tokens": 2774,
+  "ttft_s": 28.5,
+  "total_s": 38.7,
+  "cost_usd": 0.007,
+  "finish_reason": "stop",
+  "attempts": 1,
+  "usage_reported": true
+ },
+ "asked": "2026-12-15T19:22:52Z",
+ "keyword_baseline": [
+  {
+   "path": "docs/runbooks/fleet_runbook.md",
+   "start": 98,
+   "end": 126,
+   "text": "98| - Use the vendor manual as the source of truth for thresholds; dashboard defaults are generic.\n99| - Verify chrony offset below 50 ms on all nodes.\n100| - Changes outside MW-3 need a CHG ticket approved by the site lead.\n101| - Record every manual intervention in the workaround log with the node and time.\n102| - Record every manual intervention in the workaround log with the node and time.\n103| - Escalate to tier 2 after two unexplained reboots of the same node in 24 h.\n104| - Verify chrony offset below 50 ms on all nodes.\n105| - Use the vendor manual as the source of truth for thresholds; dashboard defaults are generic.\n106| - Changes outside MW-3 need a CHG ticket approved by the site lead.\n107| - Record every manual intervention in the workaround log with the node and time.\n108| - Do not power-cycle a PSU channel without notifying the line lead.\n109| - Check the dashboard for red tiles at shift start.\n110| - Do not power-cycle a PSU channel without notifying the line lead.\n111| - Close the ticket only after 24 h without recurrence."
+  },
+  {
+   "path": "docs/runbooks/fleet_runbook.md",
+   "start": 1,
+   "end": 32,
+   "text": "1| # Edge fleet operations runbook\n2| \n3| ## 1. Scope\n4| \n5| - Changes outside MW-3 need a CHG ticket approved by the site lead.\n6| - Record every manual intervention in the workaround log with the node and time.\n7| - Use the vendor manual as the source of truth for thresholds; dashboard defaults are generic.\n8| - Record every manual intervention in the workaround log with the node and time.\n9| - Changes outside MW-3 need a CHG ticket approved by the site lead.\n10| - Close the ticket only after 24 h without recurrence.\n11| - Verify chrony offset below 50 ms on all nodes.\n12| - Check the dashboard for red tiles at shift start.\n13| - Verify chrony offset below 50 ms on all nodes.\n14| - Escalate to tier 2 after two unexplained reboots of the same node in 24 h."
+  },
+  {
+   "path": "docs/runbooks/fleet_runbook.md",
+   "start": 33,
+   "end": 65,
+   "text": "33| - Broker queue depth above 10k for 5 min pages the on-call.\n34| \n35| ## 3. Daily checks\n36| \n37| - Close the ticket only after 24 h without recurrence.\n38| - Check the dashboard for red tiles at shift start.\n39| - Changes outside MW-3 need a CHG ticket approved by the site lead.\n40| - Check the dashboard for red tiles at shift start.\n41| - Snapshot retention is 14 days on the gateway.\n42| - Check the dashboard for red tiles at shift start.\n43| - Use the vendor manual as the source of truth for thresholds; dashboard defaults are generic.\n44| - Record every manual intervention in the workaround log with the node and time.\n45| - Close the ticket only after 24 h without recurrence.\n46| - Verify chrony offset below 50 ms on all nodes."
+  },
+  {
+   "path": "docs/runbooks/fleet_runbook.md",
+   "start": 66,
+   "end": 97,
+   "text": "66| - Check the dashboard for red tiles at shift start.\n67| - Check the dashboard for red tiles at shift start.\n68| - Verify chrony offset below 50 ms on all nodes.\n69| - Use the vendor manual as the source of truth for thresholds; dashboard defaults are generic.\n70| - Broker queue depth above 10k for 5 min pages the on-call.\n71| - Snapshot retention is 14 days on the gateway.\n72| - Escalate to tier 2 after two unexplained reboots of the same node in 24 h.\n73| \n74| ## 5. Change control\n75| \n76| - Do not power-cycle a PSU channel without notifying the line lead.\n77| - Snapshot retention is 14 days on the gateway.\n78| - Use the vendor manual as the source of truth for thresholds; dashboard defaults are generic.\n79| - Close the ticket only after 24 h without recurrence."
+  },
+  {
+   "path": "docs/runbooks/fleet_runbook.md",
+   "start": 127,
+   "end": 151,
+   "text": "127| - Escalate to tier 2 after two unexplained reboots of the same node in 24 h.\n128| - Changes outside MW-3 need a CHG ticket approved by the site lead.\n129| - Snapshot retention is 14 days on the gateway.\n130| - Changes outside MW-3 need a CHG ticket approved by the site lead.\n131| - Use the vendor manual as the source of truth for thresholds; dashboard defaults are generic.\n132| \n133| ## 8. Contacts\n134| \n135| - Do not power-cycle a PSU channel without notifying the line lead.\n136| - Changes outside MW-3 need a CHG ticket approved by the site lead.\n137| - Verify chrony offset below 50 ms on all nodes.\n138| - Close the ticket only after 24 h without recurrence.\n139| - Changes outside MW-3 need a CHG ticket approved by the site lead.\n140| - Use the vendor manual as the source of truth for thresholds; dashboard defaults are generic."
+  }
+ ]
+}

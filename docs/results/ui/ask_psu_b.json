@@ -1,0 +1,194 @@
+{
+ "question": "Which nodes on psu-b reset, what change came before the resets, and which document clause says that change is unsafe?",
+ "answer": "psu-b feeds node-03, node-07 and node-08 [1]. In the supplied logs, node-07 is the psu-b node that resets: its dmesg records watchdog resets with RESET_CAUSE=0x04 on 2026-11-03 [2] and again on 2026-11-04 [3].\n\nBefore those resets, CHG-2291 switched node-03 from schedutil to performance [4]; the incident snapshot confirms performance [5] where the baseline had schedutil [6]. Node-03 input current rises from 1.87 A at 04:00 to 2.91 A at 04:10 and 3.46 A at 04:20 [7], and psu-b channel B jumps from 3.84 A / 46.3 W to 5.54 A / 66.9 W at 04:16 [8]. The VX-2 datasheet documents the higher draw under the performance governor: up to 42 W during inference bursts versus 22 W average with schedutil [9].\n\nAt high inlet temperature psu-b channel B folds back: it records a 10.91 V output sag at 2026-11-03T14:07:30Z [10] and another at 2026-11-04T14:20:00Z [11], each about a minute before the node-07 watchdog reset. The PB-300 datasheet explains that BOR asserts below 11.1 V, the watchdog kick is held off, and a brief sag appears as a watchdog reset with RESET_CAUSE=0x04 [12]. The clause that makes the load change unsafe is PS-1200 Appendix C.2: above 40 C the channel must be derated 3 %/C, and a load step past the derated limit drives foldback with a sag to 10.9 V for up to 2 ms; downstream loads must tolerate that sag or the channel must stay below the derated limit [13]. psu-b still shows 66.7 W at 46.0 C [14], above the roughly 59 W derated limit, so the evidence ties the node-07 resets to psu-b loading after the node-03 governor change rather than to a node-07 hardware fault.",
+ "citations": [
+  {
+   "file_path": "config/topology.json",
+   "line_start": 17,
+   "line_end": 17,
+   "timestamp": "",
+   "manual_clause": "",
+   "quote": "\"feeds\": [\"node-03\", \"node-07\", \"node-08\"]",
+   "role": "",
+   "valid": true
+  },
+  {
+   "file_path": "logs/node-07/dmesg.log",
+   "line_start": 8,
+   "line_end": 8,
+   "timestamp": "",
+   "manual_clause": "",
+   "quote": "[2026-11-03T14:08:30.000Z] pb300-wdt: last reset caused by watchdog (RESET_CAUSE=0x04)",
+   "role": "",
+   "valid": true
+  },
+  {
+   "file_path": "logs/node-07/dmesg.log",
+   "line_start": 10,
+   "line_end": 10,
+   "timestamp": "",
+   "manual_clause": "",
+   "quote": "[2026-11-04T14:21:00.000Z] pb300-wdt: last reset caused by watchdog (RESET_CAUSE=0x04)",
+   "role": "",
+   "valid": true
+  },
+  {
+   "file_path": "tickets/change_log.md",
+   "line_start": 26,
+   "line_end": 26,
+   "timestamp": "",
+   "manual_clause": "",
+   "quote": "- CHG-2291 | 2026-11-02T03:55:00Z | 2026-11-02T04:10:00Z | node-03 | switch cpufreq governor schedutil -> performance to reach 30 fps on line 2 inspection model | vision-team",
+   "role": "",
+   "valid": true
+  },
+  {
+   "file_path": "config/incident/node-03.yaml",
+   "line_start": 14,
+   "line_end": 14,
+   "timestamp": "",
+   "manual_clause": "",
+   "quote": "  governor: performance",
+   "role": "",
+   "valid": true
+  },
+  {
+   "file_path": "config/baseline/node-03.yaml",
+   "line_start": 14,
+   "line_end": 14,
+   "timestamp": "",
+   "manual_clause": "",
+   "quote": "  governor: schedutil",
+   "role": "",
+   "valid": true
+  },
+  {
+   "file_path": "logs/node-03/power.csv",
+   "line_start": 26,
+   "line_end": 28,
+   "timestamp": "",
+   "manual_clause": "",
+   "quote": "2026-11-02T04:00:00Z,12.09,5.01,3.29,1.87\n2026-11-02T04:10:00Z,12.05,5.01,3.29,2.91\n2026-11-02T04:20:00Z,12.10,5.01,3.30,3.46",
+   "role": "",
+   "valid": false
+  },
+  {
+   "file_path": "logs/psu/psu-b.csv",
+   "line_start": 33,
+   "line_end": 34,
+   "timestamp": "",
+   "manual_clause": "",
+   "quote": "2026-11-02T04:08:00Z,B,12.03,3.84,46.3,30.0,0\n2026-11-02T04:16:00Z,B,12.07,5.54,66.9,30.0,0",
+   "role": "",
+   "valid": true
+  },
+  {
+   "file_path": "docs/datasheets/VX-2_vision_module.md",
+   "line_start": 165,
+   "line_end": 165,
+   "timestamp": "",
+   "manual_clause": "Section 5.2",
+   "quote": "5.2 With the performance governor the module draws up to 42 W during inference bursts; with schedutil it averages 22 W.",
+   "role": "",
+   "valid": true
+  },
+  {
+   "file_path": "logs/psu/psu-b.csv",
+   "line_start": 288,
+   "line_end": 288,
+   "timestamp": "",
+   "manual_clause": "",
+   "quote": "2026-11-03T14:07:30Z,B,10.91,5.42,59.1,45.5,3063",
+   "role": "",
+   "valid": true
+  },
+  {
+   "file_path": "logs/psu/psu-b.csv",
+   "line_start": 471,
+   "line_end": 471,
+   "timestamp": "",
+   "manual_clause": "",
+   "quote": "2026-11-04T14:20:00Z,B,10.91,5.42,59.1,45.0,3003",
+   "role": "",
+   "valid": true
+  },
+  {
+   "file_path": "docs/datasheets/PB-300_plc_bridge.md",
+   "line_start": 190,
+   "line_end": 190,
+   "timestamp": "",
+   "manual_clause": "Section 4.3",
+   "quote": "the PMX-21 asserts BOR when VIN falls below 11.1 V for more than 40 us. While BOR is asserted the watchdog kick thread is held off. If BOR overlaps a kick interval the hardware watchdog resets the board and the next boot reports RESET_CAUSE=0x04. Brief input sags below 11.1 V therefore appear as watchdog resets, not as power loss.",
+   "role": "",
+   "valid": true
+  },
+  {
+   "file_path": "docs/datasheets/PS-1200_power_shelf.md",
+   "line_start": 263,
+   "line_end": 263,
+   "timestamp": "",
+   "manual_clause": "Appendix C.2",
+   "quote": "Above 40 C derate linearly by 3 % per degree C (for example 59 W at 46 C). A load step that takes a channel past its derated limit drives that channel into foldback and its output can sag to 10.9 V for up to 2 ms before it recovers. Downstream loads must tolerate this sag or the channel must be kept below its derated limit.",
+   "role": "",
+   "valid": true
+  },
+  {
+   "file_path": "logs/psu/psu-b.csv",
+   "line_start": 292,
+   "line_end": 292,
+   "timestamp": "",
+   "manual_clause": "",
+   "quote": "2026-11-03T14:32:00Z,B,12.07,5.53,66.7,46.0,3120",
+   "role": "",
+   "valid": false
+  }
+ ],
+ "confidence": 0.88,
+ "parse_notes": [],
+ "bundle_sha256": "3687398a27611dcc3cf75290a3a00c529d7a0bac41befea9805d3b51bf3c1743",
+ "telemetry": {
+  "model": "subq-savant-1.4",
+  "prompt_tokens": 560582,
+  "cached_tokens": 0,
+  "completion_tokens": 13534,
+  "ttft_s": 77.0,
+  "total_s": 84.4,
+  "cost_usd": 0.06283,
+  "finish_reason": "stop",
+  "attempts": 1,
+  "usage_reported": true
+ },
+ "asked": "2026-12-15T19:17:01Z",
+ "keyword_baseline": [
+  {
+   "path": "docs/datasheets/CX-7_carrier.md",
+   "start": 207,
+   "end": 217,
+   "text": "207| 8.2 Correctable errors (CE) are logged by EDAC. Up to 20 CE per day per board is within specification and needs no action. Replace the module only on any uncorrectable error (UE) or more than 20 CE in 24 h.\n208| 8.3 Scrubbing interval is 24 h.\n209| \n210| ## Appendix C. Revision differences\n211| \n212| C.1 Rev C adds a second temperature sensor near the PMIC.\n213| C.2 Rev C moves the RTC battery to the board edge.\n214| C.3 Rev C pin change: J5 pin 11 (GPIO17), unused on rev B, drives the DE (driver enable) input of the UART2 RS-485 transceiver on rev C. Any device tree overlay or LED trigger that claims GPIO17 will toggle DE and corrupt RS-485 traffic on UART2. Remove such overlays before installing a rev C board.\n215| C.4 Rev C is otherwise mechanically and electrically compatible with rev B.\n216| \n217| Document revision history is maintained by the vendor portal. This copy was exported for site use."
+  },
+  {
+   "path": "docs/manuals/SW-24P_switch.md",
+   "start": 175,
+   "end": 187,
+   "text": "175| | tSU | 45.50 | 50.05 | 59.15 | kHz |\n176| | tHD | 60.68 | 66.75 | 78.89 | kHz |\n177| \n178| The reset value is loaded on power-on reset and on watchdog reset, but not on soft reset. Timing measured at 50 % of the supply swing with a 15 pF load.\n179| Characterised on the reference design with the recommended layout; not production tested. Production units are screened at 85 C; values at other temperatures are characterised.\n180| \n181| ## 8. Port power saving\n182| \n183| 8.1 Energy Efficient Ethernet is enabled by default on copper ports.\n184| 8.2 Ports in the maintenance VLAN with no LLDP neighbour are power-cycled every 6 hours by the port power-save scheduler. The attached host sees link down and link up within about 3 s. This is expected and needs no action.\n185| 8.3 Power saving can be disabled per port with 'no power-save'.\n186| \n187| Document revision history is maintained by the vendor portal. This copy was exported for site use."
+  },
+  {
+   "path": "docs/datasheets/PB-300_plc_bridge.md",
+   "start": 154,
+   "end": 176,
+   "text": "154| | tSU | 65.61 | 72.17 | 85.29 | W |\n155| | VIN | 40.92 | 45.01 | 53.19 | C |\n156| | IQ | 65.58 | 72.13 | 85.25 | W |\n157| | tSU | 84.04 | 92.44 | 109.25 | pF |\n158| | VREF | 62.56 | 68.82 | 81.33 | C |\n159| | IIN | 6.35 | 6.98 | 8.25 | kOhm |\n160| | VOL | 3.36 | 3.69 | 4.36 | mV |\n161| | tRST | 55.48 | 61.02 | 72.12 | kHz |\n162| | tSU | 42.60 | 46.86 | 55.38 | pF |\n163| \n164| The reset value is loaded on power-on reset and on watchdog reset, but not on soft reset. Measured with a 10 cm lead and the decoupling network described in the layout guide.\n165| Production units are screened at 85 C; values at other temperatures are characterised. The reset value is loaded on power-on reset and on watchdog reset, but not on soft reset.\n166| \n167| ## 8. Recommended operating conditions"
+  },
+  {
+   "path": "docs/datasheets/PB-300_plc_bridge.md",
+   "start": 177,
+   "end": 193,
+   "text": "177| | tHD | 111.65 | 122.81 | 145.14 | V |\n178| | tSU | 99.78 | 109.76 | 129.72 | kHz |\n179| | TA | 111.43 | 122.57 | 144.85 | ms |\n180| | VIH | 23.21 | 25.53 | 30.18 | mA |\n181| | TA | 5.74 | 6.31 | 7.46 | ns |\n182| | VIH | 79.35 | 87.28 | 103.15 | kHz |\n183| \n184| Timing measured at 50 % of the supply swing with a 15 pF load. Typical values are at 25 C and nominal supply.\n185| \n186| ## 4. Power supervision\n187| \n188| 4.1 Input range 11.4 V to 13.2 V. The PMX-21 PMIC generates all on-board rails.\n189| 4.2 Input reverse polarity protection to -16 V.\n190| 4.3 Brown-out: the PMX-21 asserts BOR when VIN falls below 11.1 V for more than 40 us. While BOR is asserted the watchdog kick thread is held off. If BOR overlaps a kick interval the hardware watchdog resets the board and the next boot reports RESET_CAUSE=0x04. Brief input sags below 11.1 V therefore appear as watchdog resets, not as power loss."
+  },
+  {
+   "path": "docs/datasheets/EM-64_emmc.md",
+   "start": 159,
+   "end": 181,
+   "text": "159| | VIH | 85.47 | 94.02 | 111.11 | ms |\n160| | tFALL | 47.38 | 52.11 | 61.59 | MHz |\n161| | IQ | 39.36 | 43.29 | 51.17 | ms |\n162| | TA | 30.94 | 34.04 | 40.22 | ms |\n163| | tFALL | 49.16 | 54.07 | 63.90 | V |\n164| | tSTART | 29.79 | 32.77 | 38.72 | mA |\n165| | tSU | 24.64 | 27.10 | 32.03 | ns |\n166| | VDD_CORE | 38.22 | 42.04 | 49.69 | C |\n167| | RPU | 18.88 | 20.77 | 24.54 | mV |\n168| | VOH | 92.60 | 101.86 | 120.38 | W |\n169| | PDISS | 20.48 | 22.53 | 26.62 | us |\n170| | tSU | 3.52 | 3.87 | 4.57 | mV |\n171| | tRISE | 71.56 | 78.72 | 93.03 | C |\n172| "
+  }
+ ]
+}

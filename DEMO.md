@@ -139,3 +139,30 @@ explains the same reset from the PB-300 manual but has no chunk that names the g
 - node-04 correctable ECC errors (node-04): The CX-7's ECC DRAM may log up to 20 correctable errors per day per board without action; node-04 logged only a handful over 72 hours and no uncorrectable error. [logs/node-04/dmesg.log:7 (8.2)]
 - node-01 clocksource tsc marked unstable (node-01): On every boot the EG-410 kernel marks tsc unstable and switches to arch_sys_counter; this is expected on this SoC and has no effect on timekeeping. [logs/node-01/dmesg.log:14 (9.1)]
 - PSU fans report 0 RPM at low inlet temperature (psu-a): Below 35 C inlet ambient the power shelf runs its fans in zero-RPM mode; 0 RPM is normal and only FAN_FAULT in STATUS_WORD indicates a fan failure. [logs/psu/psu-a.csv:2 (5.3)]
+
+## Dashboard session (faultline ui)
+
+Recorded 2026-12-15 (CT) on a copy of the default run (552,783 o200k tokens, 94 files), with the earlier audits and
+scores loaded. Command:
+
+```bash
+faultline ui --run runs/ui-demo --port 8787
+```
+
+Two questions typed into the Ask box, each a live call over the whole bundle. Answers with citations and the keyword
+baseline's top chunks are in `docs/results/ui/`.
+
+| Question | First token | Total | Prompt tokens (cached) | Output tokens | Cost | Citations that resolve |
+|---|---|---|---|---|---|---|
+| Which nodes on psu-b reset, what change came before the resets, and which document clause says that change is unsafe? | 77.0 s | 84.4 s | 560,582 (0) | 13,534 | $0.063 | 13 of 15 |
+| Why are the node-02 meter frames corrupted after the RMA, and what in the bundle proves it? | 28.5 s | 38.7 s | 560,578 (560,512) | 2,774 | $0.007 | 7 of 7 |
+
+The first answer names node-07 as the psu-b node that resets, ties it to CHG-2291 (node-03 governor to performance),
+the node-03 and psu-b current rise, the 10.91 V foldback sags a minute before each watchdog reset, PB-300 section 4.3
+and PS-1200 Appendix C.2. The two unresolved citations quote a real line with one digit wrong. The second answer names
+the rev C carrier from the RMA, the CX-7 errata on J5 pin 11 driving RS-485 DE, the pinout change and the GPIO17
+heartbeat overlay left in node-02's incident config.
+
+One attempt at the second question before the recorded one ended with the stream closing after 66 s with no answer,
+no usage block and no `[DONE]`. SubQ reported nothing for it, so its cost is unknown; the recorded attempt's prefix was
+almost fully cached, which suggests the first one was processed. The client now retries that case once after 30 s.
