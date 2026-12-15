@@ -6,6 +6,7 @@ import json
 import os
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from urllib.parse import urlparse
 
@@ -71,7 +72,8 @@ def _retry_delay(resp: httpx.Response, attempt: int) -> float:
 
 
 def chat(system: str, user: str, *, progress: bool = True, transport: httpx.BaseTransport | None = None,
-         max_tokens: int | None = None) -> tuple[str, Telemetry]:
+         max_tokens: int | None = None, on_progress: Callable[[dict], None] | None = None) -> tuple[str, Telemetry]:
+    """Streams one completion. on_progress gets small status dicts (never the key or the prompt)."""
     api_key = os.environ.get("SUBQ_API_KEY")
     if not api_key:
         raise SubqError("SUBQ_API_KEY is not set")
@@ -89,7 +91,18 @@ def chat(system: str, user: str, *, progress: bool = True, transport: httpx.Base
 
     tel = Telemetry(model=model)
     start = time.perf_counter()
+    last_tick = 0.0
+    events = 0
+
+    def emit(phase: str, **extra) -> None:
+        if on_progress:
+            on_progress({"phase": phase, "elapsed_s": round(time.perf_counter() - start, 1), "ttft_s": tel.ttft_s or None,
+                         "attempt": tel.attempts, "output_chars": sum(len(x) for x in parts), "reasoning_chars": reasoning_chars,
+                         "stream_events": events, **extra})
+
     parts: list[str] = []
+    reasoning_chars = 0
+    emit("sending")
     saw_done = False
     timeout = httpx.Timeout(2400.0, connect=30.0)
     with httpx.Client(timeout=timeout, transport=transport) as client:
@@ -105,12 +118,19 @@ def chat(system: str, user: str, *, progress: bool = True, transport: httpx.Base
                         if (resp.status_code == 429 or resp.status_code >= 500) and attempt < MAX_ATTEMPTS:
                             delay = _retry_delay(resp, attempt)
                             _warn(f"SubQ HTTP {resp.status_code}, retrying in {delay:.0f}s: {detail[:200]}")
+                            emit("retrying", status=resp.status_code, wait_s=delay)
                             time.sleep(delay)
                             continue
                         raise SubqError(f"SubQ HTTP {resp.status_code}: {detail[:500]}")
+                    emit("waiting")
                     for line in resp.iter_lines():
                         if not line.startswith("data: "):
                             continue
+                        events += 1
+                        now = time.perf_counter()
+                        if now - last_tick > 0.5:
+                            last_tick = now
+                            emit("streaming" if tel.ttft_s else "waiting")
                         data = line[6:].strip()
                         if data == "[DONE]":
                             saw_done = True
@@ -135,18 +155,27 @@ def chat(system: str, user: str, *, progress: bool = True, transport: httpx.Base
                                 first = True
                                 if progress:
                                     print(f"  first token after {tel.ttft_s:.1f}s", file=sys.stderr, flush=True)
+                                emit("streaming")
                             if delta.get("content"):
                                 parts.append(delta["content"])
+                            reasoning_chars += len(delta.get("reasoning") or delta.get("reasoning_content") or "")
             except httpx.TransportError as exc:
                 if attempt < MAX_ATTEMPTS:
                     _warn(f"transport error ({exc.__class__.__name__}), retrying in 30s")
                     time.sleep(30)
                     continue
                 raise SubqError(f"SubQ transport error: {exc}") from None
+            if not saw_done and not parts and not tel.usage_reported and attempt < MAX_ATTEMPTS:
+                _warn("stream closed before any answer, [DONE] or usage; retrying in 30s")
+                emit("retrying", reason="stream closed early", wait_s=30)
+                time.sleep(30)
+                continue
             break
 
     tel.total_s = round(time.perf_counter() - start, 1)
     tel.finalize()
+    emit("done", prompt_tokens=tel.prompt_tokens, cached_tokens=tel.cached_tokens, completion_tokens=tel.completion_tokens,
+         cost_usd=tel.cost_usd, total_s=tel.total_s)
     answer = "".join(parts)
     if not answer.strip():
         raise SubqError(f"SubQ returned no answer text (finish_reason={tel.finish_reason!r})")

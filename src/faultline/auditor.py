@@ -118,7 +118,8 @@ def all_citations(audit: dict) -> list[dict]:
     return cits
 
 
-def run(payload: str, out_path: Path, label: str = "full-context", progress: bool = True) -> dict:
+def run(payload: str, out_path: Path, label: str = "full-context", progress: bool = True, on_progress=None,
+        bundle_sha256: str | None = None) -> dict:
     """One Savant call over the payload. Retries once (same prefix, so it can hit the cache) if the JSON is unusable."""
     user = f"{payload}\n\n<audit_request>\n{QUESTION}\n</audit_request>"
     calls = []
@@ -127,7 +128,7 @@ def run(payload: str, out_path: Path, label: str = "full-context", progress: boo
     raw = ""
     for _attempt in range(2):
         started = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-        raw, tel = subq_client.chat(SYSTEM, user, progress=progress)
+        raw, tel = subq_client.chat(SYSTEM, user, progress=progress, **({"on_progress": on_progress} if on_progress else {}))
         calls.append({"started": started, **tel.to_dict()})
         try:
             obj, notes = extract_json(raw)
@@ -141,6 +142,7 @@ def run(payload: str, out_path: Path, label: str = "full-context", progress: boo
             print(f"  answer unusable ({'; '.join(notes)}), retrying once", flush=True)
     result = {
         "label": label,
+        "bundle_sha256": bundle_sha256,
         "model": calls[-1]["model"],
         "calls": calls,
         "prompt_tokens": sum(c["prompt_tokens"] for c in calls),
@@ -186,3 +188,30 @@ def render_markdown(result: dict) -> str:
         cites = "; ".join(f"{c['file_path']}:{c['line_start']}" + (f" ({c['manual_clause']})" if c["manual_clause"] else "") for c in d["citations"])
         L.append(f"- {d['title']} ({d['node']}): {d['why_benign']} [{cites}]")
     return "\n".join(L) + "\n"
+
+
+ASK = """Answer the operator's question below from the incident bundle above. Trace causes across nodes, files and
+time, and name the datasheet, manual or errata clause that applies. Say plainly when the bundle does not support an
+answer. Answer with ONE JSON object and nothing else:
+{"answer": "a few short paragraphs; refer to citations as [1], [2] in order",
+ "citations": [{"file_path": "path as in the bundle", "line_start": 1, "line_end": 1, "manual_clause": "", "quote": "short exact excerpt"}],
+ "confidence": 0.0}
+Use line numbers from the "N| " prefixes. Quotes must be copied from the cited line."""
+
+
+def ask(payload: str, question: str, on_progress=None, bundle_sha256: str | None = None) -> dict:
+    """A free-form question over the same bundle prefix as the audit, so a warm prompt cache can serve it."""
+    user = f"{payload}\n\n<audit_request>\n{ASK}\n\nQuestion: {question.strip()}\n</audit_request>"
+    raw, tel = subq_client.chat(SYSTEM, user, progress=False, **({"on_progress": on_progress} if on_progress else {}))
+    notes: list[str] = []
+    try:
+        obj, notes = extract_json(raw)
+    except ValueError as exc:
+        obj, notes = {"answer": raw.strip(), "citations": []}, [str(exc)]
+    cits = []
+    for c in obj.get("citations") or []:
+        n = normalise({"dismissed": [{"citations": [c]}]})["dismissed"][0]["citations"]
+        cits.extend(n)
+    return {"question": question.strip(), "answer": str(obj.get("answer") or ""), "citations": cits,
+            "confidence": obj.get("confidence"), "parse_notes": notes, "bundle_sha256": bundle_sha256,
+            "telemetry": tel.to_dict(), "asked": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}

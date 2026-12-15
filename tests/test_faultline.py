@@ -234,3 +234,34 @@ def test_viewer_writes_self_contained_report(tmp_path, small):
     page = viewer.render(tmp_path).read_text()
     assert page.count("<svg") == 2 and "<script" not in page and "http://" not in page and "https://" not in page
     assert truth["faults"][0]["evidence"][0]["text"][:30] in page.replace("&gt;", ">").replace("&#x27;", "'")
+
+
+def test_client_progress_reports_without_key(monkeypatch):
+    monkeypatch.setenv("SUBQ_API_KEY", "secret-key-xyz")
+    events = []
+
+    def handler(req):
+        return _sse([{"choices": [{"delta": {"reasoning": "think"}}]}, {"choices": [{"delta": {"content": "ok"}, "finish_reason": "stop"}]},
+                     {"choices": [], "usage": {"prompt_tokens": 10, "completion_tokens": 2, "prompt_tokens_details": {"cached_tokens": 8}}}])
+
+    text, tel = subq_client.chat("s", "u", progress=False, transport=httpx.MockTransport(handler), on_progress=events.append)
+    phases = [e["phase"] for e in events]
+    assert text == "ok" and phases[0] == "sending" and "streaming" in phases and phases[-1] == "done"
+    assert events[-1]["cached_tokens"] == 8 and events[-1]["reasoning_chars"] == 5
+    assert "secret-key-xyz" not in json.dumps(events)
+
+
+def test_client_retries_stream_closed_early(monkeypatch):
+    monkeypatch.setenv("SUBQ_API_KEY", "k")
+    monkeypatch.setattr(subq_client.time, "sleep", lambda s: None)
+    calls = []
+
+    def handler(req):
+        calls.append(1)
+        if len(calls) == 1:
+            return httpx.Response(200, text="data: " + json.dumps({"choices": [{"delta": {}}]}) + "\n\n", headers={"content-type": "text/event-stream"})
+        return _sse([{"choices": [{"delta": {"content": "fine"}, "finish_reason": "stop"}]},
+                     {"choices": [], "usage": {"prompt_tokens": 5, "completion_tokens": 1}}])
+
+    text, tel = subq_client.chat("s", "u", progress=False, transport=httpx.MockTransport(handler))
+    assert text == "fine" and len(calls) == 2 and tel.attempts == 2

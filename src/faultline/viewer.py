@@ -13,6 +13,12 @@ from .corpus_gen import NODES, PSUS
 CAT_COLORS = {"power": "#d9480f", "config_drift": "#1971c2", "race": "#7048e8", "thermal": "#c2255c",
               "hardware_mapping": "#2b8a3e", "other": "#495057"}
 E = html.escape
+_LINKS = False
+
+
+def _corpus_href(path: str, line: int) -> str:
+    from urllib.parse import quote
+    return f"/corpus?path={quote(path)}&line={line}#L{line}"
 
 
 def _hours(stamp: str, t0: datetime) -> float | None:
@@ -129,13 +135,18 @@ def _cite_rows(cits: list[dict], corpus: dict[str, list[str]], checks) -> str:
         badge = '<span class="ok">resolves</span>' if chk["valid"] else '<span class="bad">does not resolve</span>'
         if lines:
             lo, hi = max(1, c["line_start"] - 1), min(len(lines), c["line_end"] + 1, c["line_start"] + 6)
+            def num(n: int) -> str:
+                return f'<a href="{_corpus_href(c["file_path"], n)}" target="_blank">{n:>6}</a>' if _LINKS else f"{n:>6}"
             snippet = "\n".join(
-                f'<span class="{"hit" if c["line_start"] <= n <= c["line_end"] else "ctx"}">{n:>6}| {E(lines[n - 1][:400])}</span>'
+                f'<span class="{"hit" if c["line_start"] <= n <= c["line_end"] else "ctx"}">{num(n)}| {E(lines[n - 1][:400])}</span>'
                 for n in range(lo, hi + 1))
         else:
             snippet = "<em>file not in bundle</em>"
         clause = f'<div class="clause">{E(c["manual_clause"])}</div>' if c["manual_clause"] else ""
-        rows.append(f'<tr><td class="ref"><div><b>{E(c["role"] or "cite")}</b> {badge}</div><code>{E(c["file_path"])}:{c["line_start"]}'
+        ref = f'{E(c["file_path"])}:{c["line_start"]}'
+        if _LINKS and lines:
+            ref = f'<a href="{_corpus_href(c["file_path"], c["line_start"])}" target="_blank">{ref}</a>'
+        rows.append(f'<tr><td class="ref"><div><b>{E(c["role"] or "cite")}</b> {badge}</div><code>{ref}'
                     f'{"-" + str(c["line_end"]) if c["line_end"] != c["line_start"] else ""}</code>{clause}'
                     f'<div class="quote">{E(c["quote"])}</div></td><td><pre>{snippet}</pre></td></tr>')
     return '<table class="cites"><tr><th>Savant cites</th><th>Corpus at that line</th></tr>' + "".join(rows) + "</table>"
@@ -187,13 +198,42 @@ def _repeats(ev: dict) -> str:
             '<th>Prompt / cached tokens</th><th>Total time</th><th>Cost</th></tr>' + rows + "</table></section>")
 
 
-def render(run_dir: Path) -> Path:
+def _t0(truth: dict | None, run_dir: Path) -> datetime:
+    """Time zero: the ground truth's when there is one, else the earliest timestamp in the packed bundle."""
+    if truth:
+        return datetime.fromisoformat(truth["t0"].replace("Z", "+00:00"))
+    stamps = []
+    stats = run_dir / "pack_stats.json"
+    if stats.exists():
+        stamps = [e["first_ts"] for e in json.loads(stats.read_text())["entries"] if e.get("first_ts")]
+    try:
+        return datetime.fromisoformat(min(stamps).replace("Z", "+00:00"))
+    except ValueError:
+        return datetime.fromisoformat("2026-11-02T00:00:00+00:00")
+
+
+def render(run_dir: Path, corpus_links: bool = False) -> Path:
+    out = run_dir / "report.html"
+    out.write_text(render_html(run_dir, corpus_links), encoding="utf-8")
+    return out
+
+
+def render_html(run_dir: Path, corpus_links: bool = False) -> str:
+    """corpus_links: make every citation and cited line a link to /corpus (only meaningful under faultline ui)."""
     from .evaluate import check_citation, load_corpus
 
-    ev = json.loads((run_dir / "eval.json").read_text())
-    truth = json.loads((run_dir / "truth" / "ground_truth.json").read_text())
-    corpus = load_corpus(run_dir / "bundle")
-    t0 = datetime.fromisoformat(truth["t0"].replace("Z", "+00:00"))
+    global _LINKS
+    _LINKS = corpus_links
+    evp = run_dir / "eval.json"
+    tp = run_dir / "truth" / "ground_truth.json"
+    truth = json.loads(tp.read_text()) if tp.exists() else None
+    if evp.exists():
+        ev = json.loads(evp.read_text())
+    else:
+        stats = json.loads((run_dir / "pack_stats.json").read_text()) if (run_dir / "pack_stats.json").exists() else {}
+        ev = {"seed": "-", "density": "-", "pack": {k: stats.get(k) for k in ("files", "total_tokens")}, "baseline": {"runs": []}}
+    corpus = load_corpus(run_dir / "bundle") if (run_dir / "bundle").is_dir() else {}
+    t0 = _t0(truth, run_dir)
     audit_path = run_dir / "audit.json"
     result = json.loads(audit_path.read_text()) if audit_path.exists() else None
     a = (result or {}).get("audit")
@@ -225,9 +265,10 @@ def render(run_dir: Path) -> Path:
     if base:
         cards.append(card("TF-IDF top-4", f"{base['fully_evidenced']}/5", f"faults with all evidence retrieved, {base['evidence_found']}/{base['evidence_total']} lines", "warn"))
 
-    body = [f'<header><h1>Faultline incident report</h1><p>Synthetic 10-node edge fleet, 72 h, seed {ev["seed"]}. '
+    what = f"Synthetic 10-node edge fleet, 72 h, seed {ev['seed']}." if truth else "Your bundle; no ground truth, so nothing is scored."
+    body = [f'<header><h1>Faultline incident report</h1><p>{E(what)} '
             f'Model {E((result or {}).get("model", "not run"))}. Generated from <code>{E(run_dir.name)}</code>.</p></header>',
-            '<section class="cards">' + "".join(cards) + "</section>", _compare(ev), _repeats(ev)]
+            '<section class="cards">' + "".join(cards) + "</section>", _compare(ev) if ev["baseline"]["runs"] else "", _repeats(ev)]
     if a:
         body.append(f'<section><h2>Summary</h2><p>{E(a["summary"])}</p></section>')
         body.append('<section class="two"><div><h2>Fault graph</h2><p class="hint">Arrows run from cause node to affected node, '
@@ -270,9 +311,10 @@ def render(run_dir: Path) -> Path:
                     f'This is what a chunked RAG pipeline hands a small-context model.{extra}</p>'
                     '<table class="base"><tr><th>Fault</th><th>Operator question</th><th>Evidence lines</th><th>Root cause line</th><th>Datasheet clause</th></tr>'
                     + rows + "</table></section>")
-    body.append('<section><details><summary>Planted ground truth (spoilers)</summary><ul>' + "".join(
-        f'<li><b>{f["id"]}</b> ({f["difficulty"]}, {f["cause_tplus"]} to {f["symptom_tplus"]}): {E(f["title"])}</li>' for f in truth["faults"])
-        + "".join(f'<li><b>{r["id"]}</b> red herring: {E(r["title"])}</li>' for r in truth["red_herrings"]) + "</ul></details></section>")
+    if truth:
+        body.append('<section><details><summary>Planted ground truth (spoilers)</summary><ul>' + "".join(
+            f'<li><b>{f["id"]}</b> ({f["difficulty"]}, {f["cause_tplus"]} to {f["symptom_tplus"]}): {E(f["title"])}</li>' for f in truth["faults"])
+            + "".join(f'<li><b>{r["id"]}</b> red herring: {E(r["title"])}</li>' for r in truth["red_herrings"]) + "</ul></details></section>")
 
     css = """
 body{font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;margin:0;background:#f8f9fa;color:#212529}
@@ -294,14 +336,11 @@ h1{margin:18px 0 4px;font-size:26px}h2{font-size:18px;margin:18px 0 6px}h3{font-
 .meta{color:#495057;font-size:13px}
 table{border-collapse:collapse;width:100%;background:#fff}td,th{border:1px solid #e9ecef;padding:5px 7px;vertical-align:top;text-align:left}
 .cites td.ref{width:34%}.cites pre{margin:0;font-size:12px;white-space:pre-wrap;word-break:break-all}
-.hit{background:#fff3bf;display:block}.ctx{color:#868e96;display:block}.clause{font-size:12px;color:#1971c2}.quote{font-size:12px;color:#495057;font-style:italic}
+.hit{background:#fff3bf;display:block}.cites a{color:inherit}.ctx{color:#868e96;display:block}.clause{font-size:12px;color:#1971c2}.quote{font-size:12px;color:#495057;font-style:italic}
 .dismiss{background:#fff;border:1px solid #dee2e6;border-radius:8px;padding:8px;margin:8px 0}
 .bar{display:grid;grid-template-columns:330px 1fr;gap:2px 12px;margin:6px 0}.blab{font-weight:600}
 .btrack{background:#e9ecef;border-radius:5px;height:22px;position:relative}.bfill{background:#fa5252;height:100%;border-radius:5px}
 .bfill.win{background:#2b8a3e}.bpart{position:absolute;top:0;height:100%;background:#fcc419;border-radius:0 5px 5px 0}.bnum{position:absolute;left:8px;top:2px;font-weight:700;font-size:13px}.bsub{grid-column:2;font-size:12px;color:#868e96}
 @media(max-width:900px){.two{grid-template-columns:1fr}}
 """
-    page = f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Faultline report</title><style>{css}</style></head><body>{"".join(body)}</body></html>\n'
-    out = run_dir / "report.html"
-    out.write_text(page, encoding="utf-8")
-    return out
+    return f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Faultline report</title><style>{css}</style></head><body>{"".join(body)}</body></html>\n'
