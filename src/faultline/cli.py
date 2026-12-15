@@ -165,6 +165,21 @@ def cmd_demo(args) -> None:
     cmd_view(args)
 
 
+def cmd_ui(args) -> None:
+    from . import ui
+
+    run = Path(args.run)
+    if args.demo or args.scale:
+        dash = ui.Dashboard(run, args.port, args.max_tokens)
+        dash.demo(args.scale, args.seed)
+        while dash.job["state"] == "running":
+            time.sleep(0.2)
+        if dash.job["state"] == "error":
+            raise packer.PackError(dash.job["error"])
+        _say(f"demo bundle ready in {run / 'bundle'}")
+    ui.serve(run, args.port, args.max_tokens)
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="faultline", description="Long-context hardware fleet fault correlator for SubQ Savant.")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -209,6 +224,14 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--no-rag", action="store_true", help="skip the RAG-chunks comparison call")
     sp.add_argument("--k", type=int, default=8)
     sp.set_defaults(fn=cmd_demo, rag=False, out_name=None)
+    sp = sub.add_parser("ui", help="local dashboard on 127.0.0.1: build a bundle, audit it live, ask questions")
+    sp.add_argument("--run", default="runs/ui", help="run directory the dashboard works in (default %(default)s)")
+    sp.add_argument("--port", type=int, default=8787)
+    sp.add_argument("--demo", action="store_true", help="generate the demo bundle into --run before serving")
+    sp.add_argument("--scale", help="with --demo: target size such as 1M or 3M (implies --demo)")
+    sp.add_argument("--seed", type=int, default=7)
+    pack_opts(sp)
+    sp.set_defaults(fn=cmd_ui)
     args = p.parse_args(argv)
     try:
         args.fn(args)
