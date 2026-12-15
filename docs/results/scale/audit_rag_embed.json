@@ -1,0 +1,646 @@
+{
+ "label": "rag-embed-budget22697",
+ "bundle_sha256": null,
+ "model": "subq-savant-1.4",
+ "calls": [
+  {
+   "started": "2026-12-15T20:17:55Z",
+   "model": "subq-savant-1.4",
+   "prompt_tokens": 22990,
+   "cached_tokens": 0,
+   "completion_tokens": 48524,
+   "ttft_s": 760.3,
+   "total_s": 810.1,
+   "cost_usd": 0.02656,
+   "finish_reason": "stop",
+   "attempts": 1,
+   "usage_reported": true
+  }
+ ],
+ "prompt_tokens": 22990,
+ "cached_tokens": 0,
+ "completion_tokens": 48524,
+ "cost_usd": 0.02656,
+ "ttft_s": 760.3,
+ "total_s": 810.1,
+ "parse_notes": [],
+ "raw_answer": "{\"summary\":\"Three evidence-backed root causes explain the window: node-04's CX-7 UART2 RS-485 configuration/segment integrity problem propagates as coolant-sensor CRC failures, loop-controller excursions and PB300 watchdog resets; node-01 resets because logrotate and snapshotd I/O starve the watchdog; and node-10's mosquitto broker shows 2.31 s ack latency that forces node-04 pubq to shed QoS0 frames. The VX-2 SoC temperature rise and the common kernel/rsyslog messages are consistent with the configured fan curve and benign defaults, so they are dismissed rather than treated as faults.\",\"root_causes\":[{\"rank\":1,\"title\":\"CX-7 UART2 RS-485 fieldbus misconfiguration on node-04\",\"category\":\"config_drift\",\"cause_node\":\"node-04\",\"affected_nodes\":[\"node-05\",\"node-06\",\"node-07\"],\"cause_time\":\"2026-11-01T22:00:00Z\",\"first_symptom_time\":\"2026-11-03T14:08:30.000Z\",\"mechanism\":\"node-04 is the line controller and the baseline exposes its RS-485 UART2 at 19200 baud. On that segment, node-05's ch1 coolant-inlet sensor exhausts its 3/3 CRC retries and publishes stale data, node-06's loop controller consumes implausible coolant values (for example 30.8 C) and swings valve V2, and node-07's plcbridge keeps entering fieldbus resync; when the PB300 watchdog is not serviced the board resets with RESET_CAUSE=0x04. The limits crossed are the sensor retry limit and the PB300 watchdog service interval.\",\"confidence\":0.46,\"citations\":[{\"file_path\":\"config/baseline/node-04.yaml\",\"line_start\":20,\"line_end\":20,\"timestamp\":\"2026-11-01T22:00:00Z\",\"manual_clause\":\"\",\"quote\":\"mode: rs485\",\"role\":\"cause\"},{\"file_path\":\"config/baseline/node-04.yaml\",\"line_start\":21,\"line_end\":21,\"timestamp\":\"2026-11-01T22:00:00Z\",\"manual_clause\":\"\",\"quote\":\"baud: 19200\",\"role\":\"cause\"},{\"file_path\":\"logs/node-07/syslog.log\",\"line_start\":1056,\"line_end\":1056,\"timestamp\":\"2026-11-03T14:09:10.450Z\",\"manual_clause\":\"\",\"quote\":\"boot complete, previous run ended with RESET_CAUSE=0x04, fieldbus resync started\",\"role\":\"link\"},{\"file_path\":\"logs/node-05/syslog.log\",\"line_start\":1184,\"line_end\":1184,\"timestamp\":\"2026-11-03T17:55:00.300Z\",\"manual_clause\":\"\",\"quote\":\"ch1 coolant_inlet crc retry exhausted (3/3), publishing with stale flag\",\"role\":\"symptom\"},{\"file_path\":\"logs/node-06/syslog.log\",\"line_start\":1655,\"line_end\":1655,\"timestamp\":\"2026-11-04T10:53:50.035Z\",\"manual_clause\":\"\",\"quote\":\"valve V2 46 %, coolant_inlet 30.8 C\",\"role\":\"symptom\"},{\"file_path\":\"logs/node-07/dmesg.log\",\"line_start\":15,\"line_end\":15,\"timestamp\":\"2026-11-03T14:08:30.000Z\",\"manual_clause\":\"\",\"quote\":\"pb300-wdt: last reset caused by watchdog (RESET_CAUSE=0x04)\",\"role\":\"symptom\"}],\"symptoms\":[{\"node\":\"node-07\",\"timestamp\":\"2026-11-03T14:08:30.000Z\",\"description\":\"PB300 watchdog reset with RESET_CAUSE=0x04, followed by fieldbus resync.\",\"citation\":{\"file_path\":\"logs/node-07/dmesg.log\",\"line_start\":15,\"line_end\":15,\"quote\":\"pb300-wdt: last reset caused by watchdog (RESET_CAUSE=0x04)\"}},{\"node\":\"node-05\",\"timestamp\":\"2026-11-03T17:55:00.300Z\",\"description\":\"Coolant-inlet ch1 CRC retries exhausted; stale value published.\",\"citation\":{\"file_path\":\"logs/node-05/syslog.log\",\"line_start\":1184,\"line_end\":1184,\"quote\":\"ch1 coolant_inlet crc retry exhausted (3/3), publishing with stale flag\"}},{\"node\":\"node-06\",\"timestamp\":\"2026-11-04T10:53:50.035Z\",\"description\":\"Loop controller logs an implausible coolant-inlet excursion to 30.8 C.\",\"citation\":{\"file_path\":\"logs/node-06/syslog.log\",\"line_start\":1655,\"line_end\":1655,\"quote\":\"valve V2 46 %, coolant_inlet 30.8 C\"}},{\"node\":\"node-07\",\"timestamp\":\"2026-11-04T14:21:00.000Z\",\"description\":\"Second PB300 watchdog reset roughly a day later.\",\"citation\":{\"file_path\":\"logs/node-07/dmesg.log\",\"line_start\":19,\"line_end\":19,\"quote\":\"pb300-wdt: last reset caused by watchdog (RESET_CAUSE=0x04)\"}}],\"remediation\":[\"Validate UART2 RS-485 baud, parity, termination and cabling against the fieldbus device list; swap node-04 UART2 or the segment cable with a known-good controller.\",\"Repair or replace the ch1 coolant-inlet sensor and confirm node-06 receives valid coolant values.\",\"Keep node-07 out of the resync loop until bus errors stop, and verify the PB300 watchdog timeout against the worst-case fieldbus resync time.\"]},{\"rank\":2,\"title\":\"Watchdog starvation during overlapping logrotate and snapshotd I/O on node-01\",\"category\":\"race\",\"cause_node\":\"node-01\",\"affected_nodes\":[\"node-01\"],\"cause_time\":\"2026-11-03T03:00:02.414Z\",\"first_symptom_time\":\"2026-11-03T03:00:46.722Z\",\"mechanism\":\"At 03:00 logrotate compresses 41 logs while snapshotd is doing an incremental snapshot. snapshotd blocks for more than 8 seconds, systemd-journald misses its 8 s watchdog, and the EG-410 hardware watchdog is not serviced, resetting the board. The same 03:00 pattern recurs the next day.\",\"confidence\":0.78,\"citations\":[{\"file_path\":\"logs/node-01/syslog.log\",\"line_start\":782,\"line_end\":782,\"timestamp\":\"2026-11-03T03:00:02.414Z\",\"manual_clause\":\"\",\"quote\":\"rotating 41 logs, compressing\",\"role\":\"cause\"},{\"file_path\":\"logs/node-01/syslog.log\",\"line_start\":783,\"line_end\":783,\"timestamp\":\"2026-11-03T03:00:46.722Z\",\"manual_clause\":\"\",\"quote\":\"systemd-journald.service: Watchdog timeout (limit 8s)!\",\"role\":\"clause\"},{\"file_path\":\"logs/node-01/syslog.log\",\"line_start\":784,\"line_end\":784,\"timestamp\":\"2026-11-03T03:00:48.736Z\",\"manual_clause\":\"\",\"quote\":\"eg410-wdt: hardware watchdog not serviced, resetting board\",\"role\":\"symptom\"},{\"file_path\":\"logs/node-01/dmesg.log\",\"line_start\":24,\"line_end\":24,\"timestamp\":\"2026-11-04T03:00:37.000Z\",\"manual_clause\":\"\",\"quote\":\"INFO: task snapshotd:2231 blocked for more than 8 seconds.\",\"role\":\"link\"}],\"symptoms\":[{\"node\":\"node-01\",\"timestamp\":\"2026-11-03T03:00:46.722Z\",\"description\":\"systemd-journald watchdog expires at its 8 s limit.\",\"citation\":{\"file_path\":\"logs/node-01/syslog.log\",\"line_start\":783,\"line_end\":783,\"quote\":\"systemd-journald.service: Watchdog timeout (limit 8s)!\"}},{\"node\":\"node-01\",\"timestamp\":\"2026-11-03T03:00:48.736Z\",\"description\":\"EG-410 hardware watchdog is not serviced and resets the board.\",\"citation\":{\"file_path\":\"logs/node-01/syslog.log\",\"line_start\":784,\"line_end\":784,\"quote\":\"eg410-wdt: hardware watchdog not serviced, resetting board\"}},{\"node\":\"node-01\",\"timestamp\":\"2026-11-04T03:00:37.000Z\",\"description\":\"Recurrence: snapshotd blocked for more than 8 s during the next 03:00 maintenance window.\",\"citation\":{\"file_path\":\"logs/node-01/dmesg.log\",\"line_start\":24,\"line_end\":24,\"quote\":\"INFO: task snapshotd:2231 blocked for more than 8 seconds.\"}}],\"remediation\":[\"Stagger logrotate and snapshotd, and add ionice/nice or reduce log compression pressure.\",\"Move snapshots and logs off the boot eMMC, or increase the watchdog margin where the EG-410 hardware permits it.\",\"Alert on snapshotd I/O latency and journald watchdog expirations before the hardware reset.\"]},{\"rank\":3,\"title\":\"Message-broker backpressure on node-10\",\"category\":\"other\",\"cause_node\":\"node-10\",\"affected_nodes\":[\"node-04\"],\"cause_time\":\"2026-11-03T19:12:30.850Z\",\"first_symptom_time\":\"2026-11-03T19:12:30.850Z\",\"mechanism\":\"node-04 pubq publishes to 10.20.0.10:8883, the mosquitto broker on node-10. Broker ack latency reaches 2310 ms, exceeding pubq's QoS0 queue window, so pubq sheds QoS0 frames; the identical latency is logged again at 20:01. The broker is the earliest identified bottleneck, although node-10's own logs are not in the retrieved excerpts.\",\"confidence\":0.35,\"citations\":[{\"file_path\":\"config/baseline/node-10.yaml\",\"line_start\":21,\"line_end\":21,\"timestamp\":\"2026-11-01T22:00:00Z\",\"manual_clause\":\"\",\"quote\":\"services: [chronyd, sshd, node-exporter, mosquitto]\",\"role\":\"cause\"},{\"file_path\":\"logs/node-04/syslog.log\",\"line_start\":1223,\"line_end\":1223,\"timestamp\":\"2026-11-03T19:12:30.850Z\",\"manual_clause\":\"\",\"quote\":\"ack latency 2310 ms from 10.20.0.10:8883, shedding QoS0 frames\",\"role\":\"symptom\"},{\"file_path\":\"logs/node-04/syslog.log\",\"line_start\":1246,\"line_end\":1246,\"timestamp\":\"2026-11-03T20:01:00.220Z\",\"manual_clause\":\"\",\"quote\":\"ack latency 2310 ms from 10.20.0.10:8883, shedding QoS0 frames\",\"role\":\"symptom\"}],\"symptoms\":[{\"node\":\"node-04\",\"timestamp\":\"2026-11-03T19:12:30.850Z\",\"description\":\"pubq sees 2310 ms broker ack latency and sheds QoS0 frames.\",\"citation\":{\"file_path\":\"logs/node-04/syslog.log\",\"line_start\":1223,\"line_end\":1223,\"quote\":\"ack latency 2310 ms from 10.20.0.10:8883, shedding QoS0 frames\"}},{\"node\":\"node-04\",\"timestamp\":\"2026-11-03T20:01:00.220Z\",\"description\":\"The same 2310 ms ack latency and QoS0 shedding recur.\",\"citation\":{\"file_path\":\"logs/node-04/syslog.log\",\"line_start\":1246,\"line_end\":1246,\"quote\":\"ack latency 2310 ms from 10.20.0.10:8883, shedding QoS0 frames\"}}],\"remediation\":[\"Inspect node-10 mosquitto CPU, disk, network and client queue depth, and reduce publish rate or raise QoS for critical frames.\",\"Add broker-side latency and queue metrics so the bottleneck can be distinguished from node-04 pubq starvation.\"]}],\"timeline\":[{\"timestamp\":\"2026-11-01T22:00:00Z\",\"node\":\"node-04\",\"kind\":\"condition\",\"event\":\"Baseline shows UART2 in RS-485 mode at 19200 baud.\",\"root_cause_rank\":1,\"citation\":{\"file_path\":\"config/baseline/node-04.yaml\",\"line_start\":21,\"line_end\":21}},{\"timestamp\":\"2026-11-03T03:00:02.414Z\",\"node\":\"node-01\",\"kind\":\"change\",\"event\":\"logrotate starts rotating and compressing 41 logs.\",\"root_cause_rank\":2,\"citation\":{\"file_path\":\"logs/node-01/syslog.log\",\"line_start\":782,\"line_end\":782}},{\"timestamp\":\"2026-11-03T03:00:46.722Z\",\"node\":\"node-01\",\"kind\":\"symptom\",\"event\":\"systemd-journald watchdog expires at 8 s.\",\"root_cause_rank\":2,\"citation\":{\"file_path\":\"logs/node-01/syslog.log\",\"line_start\":783,\"line_end\":783}},{\"timestamp\":\"2026-11-03T03:00:48.736Z\",\"node\":\"node-01\",\"kind\":\"symptom\",\"event\":\"EG-410 hardware watchdog resets the board.\",\"root_cause_rank\":2,\"citation\":{\"file_path\":\"logs/node-01/syslog.log\",\"line_start\":784,\"line_end\":784}},{\"timestamp\":\"2026-11-03T14:08:30.000Z\",\"node\":\"node-07\",\"kind\":\"symptom\",\"event\":\"PB300 watchdog reset with RESET_CAUSE=0x04.\",\"root_cause_rank\":1,\"citation\":{\"file_path\":\"logs/node-07/dmesg.log\",\"line_start\":15,\"line_end\":15}},{\"timestamp\":\"2026-11-03T17:55:00.300Z\",\"node\":\"node-05\",\"kind\":\"symptom\",\"event\":\"Coolant-inlet ch1 CRC retries exhausted; stale value published.\",\"root_cause_rank\":1,\"citation\":{\"file_path\":\"logs/node-05/syslog.log\",\"line_start\":1184,\"line_end\":1184}},{\"timestamp\":\"2026-11-03T19:12:30.850Z\",\"node\":\"node-04\",\"kind\":\"symptom\",\"event\":\"pubq reports 2310 ms broker ack latency and sheds QoS0 frames.\",\"root_cause_rank\":3,\"citation\":{\"file_path\":\"logs/node-04/syslog.log\",\"line_start\":1223,\"line_end\":1223}},{\"timestamp\":\"2026-11-04T03:00:37.000Z\",\"node\":\"node-01\",\"kind\":\"symptom\",\"event\":\"Recurrence: snapshotd blocked for more than 8 s.\",\"root_cause_rank\":2,\"citation\":{\"file_path\":\"logs/node-01/dmesg.log\",\"line_start\":24,\"line_end\":24}},{\"timestamp\":\"2026-11-04T10:53:50.035Z\",\"node\":\"node-06\",\"kind\":\"symptom\",\"event\":\"Loop controller logs coolant-inlet value of 30.8 C.\",\"root_cause_rank\":1,\"citation\":{\"file_path\":\"logs/node-06/syslog.log\",\"line_start\":1655,\"line_end\":1655}},{\"timestamp\":\"2026-11-04T14:21:00.000Z\",\"node\":\"node-07\",\"kind\":\"symptom\",\"event\":\"Second PB300 watchdog reset.\",\"root_cause_rank\":1,\"citation\":{\"file_path\":\"logs/node-07/dmesg.log\",\"line_start\":19,\"line_end\":19}}],\"dismissed\":[{\"title\":\"VX-2 SoC temperature rise on node-02/node-08\",\"node\":\"node-02\",\"why_benign\":\"The fan PWM tracks the configured curve against board temperature: at board ~56 C the curve [[40,30],[60,50],[75,80],[85,100]] yields about 46-50% PWM, matching the observed 45-50%. SoC ~76 C remains below the curve's 85 C upper point, and no throttle or shutdown is logged.\",\"citations\":[{\"file_path\":\"config/baseline/node-08.yaml\",\"line_start\":16,\"line_end\":16,\"manual_clause\":\"\",\"quote\":\"curve: [[40, 30], [60, 50], [75, 80], [85, 100]]\"},{\"file_path\":\"logs/node-02/sensors.jsonl\",\"line_start\":1201,\"line_end\":1201,\"manual_clause\":\"\",\"quote\":\"\\\"soc_c\\\": 74.8, \\\"board_c\\\": 56.3, \\\"fan_pwm\\\": 48\"},{\"file_path\":\"logs/node-08/sensors.jsonl\",\"line_start\":1217,\"line_end\":1217,\"manual_clause\":\"\",\"quote\":\"\\\"soc_c\\\": 74.1, \\\"board_c\\\": 54.8, \\\"fan_pwm\\\": 47\"}]},{\"title\":\"nf_conntrack helper-assignment messages\",\"node\":\"node-01\",\"why_benign\":\"This is the kernel's secure default notice, not an error, and it appears on many nodes.\",\"citations\":[{\"file_path\":\"logs/node-01/syslog.log\",\"line_start\":165,\"line_end\":165,\"manual_clause\":\"\",\"quote\":\"nf_conntrack: default automatic helper assignment has been turned off for security reasons\"}]},{\"title\":\"UFW blocks of UDP/5353 mDNS\",\"node\":\"node-01\",\"why_benign\":\"mDNS multicast is expected on the edge network; the firewall is applying normal policy.\",\"citations\":[{\"file_path\":\"logs/node-01/syslog.log\",\"line_start\":792,\"line_end\":792,\"manual_clause\":\"\",\"quote\":\"[UFW BLOCK] IN=eth0 SRC=10.20.9.52 DST=10.20.0.1 PROTO=UDP DPT=5353\"}]},{\"title\":\"rsyslog imjournal rate-limit drops\",\"node\":\"node-01\",\"why_benign\":\"rsyslog rate limiting under bursty logging drops messages; it is a logging-visibility issue, not a hardware fault.\",\"citations\":[{\"file_path\":\"logs/node-01/syslog.log\",\"line_start\":161,\"line_end\":161,\"manual_clause\":\"\",\"quote\":\"imjournal: 229 messages lost due to rate-limiting\"}]},{\"title\":\"chronyd source-selection offsets\",\"node\":\"node-01\",\"why_benign\":\"Sub-10 ms offsets to the site NTP source are normal time-sync corrections.\",\"citations\":[{\"file_path\":\"logs/node-01/syslog.log\",\"line_start\":162,\"line_end\":162,\"manual_clause\":\"\",\"quote\":\"Selected source 10.20.0.1 (offset -5.88 ms)\"}]},{\"title\":\"DHCP renewals on eth1 maintenance interface\",\"node\":\"node-01\",\"why_benign\":\"eth1 is the 100 Mbit maintenance VLAN 99 interface, so DHCPACKs are expected.\",\"citations\":[{\"file_path\":\"logs/node-01/syslog.log\",\"line_start\":787,\"line_end\":787,\"manual_clause\":\"\",\"quote\":\"DHCPACK on eth1 to 10.99.0.65\"},{\"file_path\":\"config/baseline/node-03.yaml\",\"line_start\":20,\"line_end\":20,\"manual_clause\":\"\",\"quote\":\"eth1: {speed: 100, vlan: 99, note: maintenance}\"}]},{\"title\":\"perf event sample-rate self-tuning\",\"node\":\"node-01\",\"why_benign\":\"The kernel lowers perf_event_max_sample_rate when interrupts are slow; this is self-tuning information, not a hardware fault.\",\"citations\":[{\"file_path\":\"logs/node-01/dmesg.log\",\"line_start\":15,\"line_end\":15,\"manual_clause\":\"\",\"quote\":\"perf: interrupt took too long (8306 > 2500), lowering kernel.perf_event_max_sample_rate\"}]}]}",
+ "audit": {
+  "summary": "Three evidence-backed root causes explain the window: node-04's CX-7 UART2 RS-485 configuration/segment integrity problem propagates as coolant-sensor CRC failures, loop-controller excursions and PB300 watchdog resets; node-01 resets because logrotate and snapshotd I/O starve the watchdog; and node-10's mosquitto broker shows 2.31 s ack latency that forces node-04 pubq to shed QoS0 frames. The VX-2 SoC temperature rise and the common kernel/rsyslog messages are consistent with the configured fan curve and benign defaults, so they are dismissed rather than treated as faults.",
+  "root_causes": [
+   {
+    "rank": 1,
+    "title": "CX-7 UART2 RS-485 fieldbus misconfiguration on node-04",
+    "category": "config_drift",
+    "cause_node": "node-04",
+    "affected_nodes": [
+     "node-05",
+     "node-06",
+     "node-07"
+    ],
+    "cause_time": "2026-11-01T22:00:00Z",
+    "first_symptom_time": "2026-11-03T14:08:30.000Z",
+    "mechanism": "node-04 is the line controller and the baseline exposes its RS-485 UART2 at 19200 baud. On that segment, node-05's ch1 coolant-inlet sensor exhausts its 3/3 CRC retries and publishes stale data, node-06's loop controller consumes implausible coolant values (for example 30.8 C) and swings valve V2, and node-07's plcbridge keeps entering fieldbus resync; when the PB300 watchdog is not serviced the board resets with RESET_CAUSE=0x04. The limits crossed are the sensor retry limit and the PB300 watchdog service interval.",
+    "confidence": 0.46,
+    "citations": [
+     {
+      "file_path": "config/baseline/node-04.yaml",
+      "line_start": 20,
+      "line_end": 20,
+      "timestamp": "2026-11-01T22:00:00Z",
+      "manual_clause": "",
+      "quote": "mode: rs485",
+      "role": "cause"
+     },
+     {
+      "file_path": "config/baseline/node-04.yaml",
+      "line_start": 21,
+      "line_end": 21,
+      "timestamp": "2026-11-01T22:00:00Z",
+      "manual_clause": "",
+      "quote": "baud: 19200",
+      "role": "cause"
+     },
+     {
+      "file_path": "logs/node-07/syslog.log",
+      "line_start": 1056,
+      "line_end": 1056,
+      "timestamp": "2026-11-03T14:09:10.450Z",
+      "manual_clause": "",
+      "quote": "boot complete, previous run ended with RESET_CAUSE=0x04, fieldbus resync started",
+      "role": "link"
+     },
+     {
+      "file_path": "logs/node-05/syslog.log",
+      "line_start": 1184,
+      "line_end": 1184,
+      "timestamp": "2026-11-03T17:55:00.300Z",
+      "manual_clause": "",
+      "quote": "ch1 coolant_inlet crc retry exhausted (3/3), publishing with stale flag",
+      "role": "symptom"
+     },
+     {
+      "file_path": "logs/node-06/syslog.log",
+      "line_start": 1655,
+      "line_end": 1655,
+      "timestamp": "2026-11-04T10:53:50.035Z",
+      "manual_clause": "",
+      "quote": "valve V2 46 %, coolant_inlet 30.8 C",
+      "role": "symptom"
+     },
+     {
+      "file_path": "logs/node-07/dmesg.log",
+      "line_start": 15,
+      "line_end": 15,
+      "timestamp": "2026-11-03T14:08:30.000Z",
+      "manual_clause": "",
+      "quote": "pb300-wdt: last reset caused by watchdog (RESET_CAUSE=0x04)",
+      "role": "symptom"
+     }
+    ],
+    "symptoms": [
+     {
+      "node": "node-07",
+      "timestamp": "2026-11-03T14:08:30.000Z",
+      "description": "PB300 watchdog reset with RESET_CAUSE=0x04, followed by fieldbus resync.",
+      "citation": {
+       "file_path": "logs/node-07/dmesg.log",
+       "line_start": 15,
+       "line_end": 15,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "pb300-wdt: last reset caused by watchdog (RESET_CAUSE=0x04)",
+       "role": ""
+      }
+     },
+     {
+      "node": "node-05",
+      "timestamp": "2026-11-03T17:55:00.300Z",
+      "description": "Coolant-inlet ch1 CRC retries exhausted; stale value published.",
+      "citation": {
+       "file_path": "logs/node-05/syslog.log",
+       "line_start": 1184,
+       "line_end": 1184,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "ch1 coolant_inlet crc retry exhausted (3/3), publishing with stale flag",
+       "role": ""
+      }
+     },
+     {
+      "node": "node-06",
+      "timestamp": "2026-11-04T10:53:50.035Z",
+      "description": "Loop controller logs an implausible coolant-inlet excursion to 30.8 C.",
+      "citation": {
+       "file_path": "logs/node-06/syslog.log",
+       "line_start": 1655,
+       "line_end": 1655,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "valve V2 46 %, coolant_inlet 30.8 C",
+       "role": ""
+      }
+     },
+     {
+      "node": "node-07",
+      "timestamp": "2026-11-04T14:21:00.000Z",
+      "description": "Second PB300 watchdog reset roughly a day later.",
+      "citation": {
+       "file_path": "logs/node-07/dmesg.log",
+       "line_start": 19,
+       "line_end": 19,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "pb300-wdt: last reset caused by watchdog (RESET_CAUSE=0x04)",
+       "role": ""
+      }
+     }
+    ],
+    "remediation": [
+     "Validate UART2 RS-485 baud, parity, termination and cabling against the fieldbus device list; swap node-04 UART2 or the segment cable with a known-good controller.",
+     "Repair or replace the ch1 coolant-inlet sensor and confirm node-06 receives valid coolant values.",
+     "Keep node-07 out of the resync loop until bus errors stop, and verify the PB300 watchdog timeout against the worst-case fieldbus resync time."
+    ]
+   },
+   {
+    "rank": 2,
+    "title": "Watchdog starvation during overlapping logrotate and snapshotd I/O on node-01",
+    "category": "race",
+    "cause_node": "node-01",
+    "affected_nodes": [
+     "node-01"
+    ],
+    "cause_time": "2026-11-03T03:00:02.414Z",
+    "first_symptom_time": "2026-11-03T03:00:46.722Z",
+    "mechanism": "At 03:00 logrotate compresses 41 logs while snapshotd is doing an incremental snapshot. snapshotd blocks for more than 8 seconds, systemd-journald misses its 8 s watchdog, and the EG-410 hardware watchdog is not serviced, resetting the board. The same 03:00 pattern recurs the next day.",
+    "confidence": 0.78,
+    "citations": [
+     {
+      "file_path": "logs/node-01/syslog.log",
+      "line_start": 782,
+      "line_end": 782,
+      "timestamp": "2026-11-03T03:00:02.414Z",
+      "manual_clause": "",
+      "quote": "rotating 41 logs, compressing",
+      "role": "cause"
+     },
+     {
+      "file_path": "logs/node-01/syslog.log",
+      "line_start": 783,
+      "line_end": 783,
+      "timestamp": "2026-11-03T03:00:46.722Z",
+      "manual_clause": "",
+      "quote": "systemd-journald.service: Watchdog timeout (limit 8s)!",
+      "role": "clause"
+     },
+     {
+      "file_path": "logs/node-01/syslog.log",
+      "line_start": 784,
+      "line_end": 784,
+      "timestamp": "2026-11-03T03:00:48.736Z",
+      "manual_clause": "",
+      "quote": "eg410-wdt: hardware watchdog not serviced, resetting board",
+      "role": "symptom"
+     },
+     {
+      "file_path": "logs/node-01/dmesg.log",
+      "line_start": 24,
+      "line_end": 24,
+      "timestamp": "2026-11-04T03:00:37.000Z",
+      "manual_clause": "",
+      "quote": "INFO: task snapshotd:2231 blocked for more than 8 seconds.",
+      "role": "link"
+     }
+    ],
+    "symptoms": [
+     {
+      "node": "node-01",
+      "timestamp": "2026-11-03T03:00:46.722Z",
+      "description": "systemd-journald watchdog expires at its 8 s limit.",
+      "citation": {
+       "file_path": "logs/node-01/syslog.log",
+       "line_start": 783,
+       "line_end": 783,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "systemd-journald.service: Watchdog timeout (limit 8s)!",
+       "role": ""
+      }
+     },
+     {
+      "node": "node-01",
+      "timestamp": "2026-11-03T03:00:48.736Z",
+      "description": "EG-410 hardware watchdog is not serviced and resets the board.",
+      "citation": {
+       "file_path": "logs/node-01/syslog.log",
+       "line_start": 784,
+       "line_end": 784,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "eg410-wdt: hardware watchdog not serviced, resetting board",
+       "role": ""
+      }
+     },
+     {
+      "node": "node-01",
+      "timestamp": "2026-11-04T03:00:37.000Z",
+      "description": "Recurrence: snapshotd blocked for more than 8 s during the next 03:00 maintenance window.",
+      "citation": {
+       "file_path": "logs/node-01/dmesg.log",
+       "line_start": 24,
+       "line_end": 24,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "INFO: task snapshotd:2231 blocked for more than 8 seconds.",
+       "role": ""
+      }
+     }
+    ],
+    "remediation": [
+     "Stagger logrotate and snapshotd, and add ionice/nice or reduce log compression pressure.",
+     "Move snapshots and logs off the boot eMMC, or increase the watchdog margin where the EG-410 hardware permits it.",
+     "Alert on snapshotd I/O latency and journald watchdog expirations before the hardware reset."
+    ]
+   },
+   {
+    "rank": 3,
+    "title": "Message-broker backpressure on node-10",
+    "category": "other",
+    "cause_node": "node-10",
+    "affected_nodes": [
+     "node-04"
+    ],
+    "cause_time": "2026-11-03T19:12:30.850Z",
+    "first_symptom_time": "2026-11-03T19:12:30.850Z",
+    "mechanism": "node-04 pubq publishes to 10.20.0.10:8883, the mosquitto broker on node-10. Broker ack latency reaches 2310 ms, exceeding pubq's QoS0 queue window, so pubq sheds QoS0 frames; the identical latency is logged again at 20:01. The broker is the earliest identified bottleneck, although node-10's own logs are not in the retrieved excerpts.",
+    "confidence": 0.35,
+    "citations": [
+     {
+      "file_path": "config/baseline/node-10.yaml",
+      "line_start": 21,
+      "line_end": 21,
+      "timestamp": "2026-11-01T22:00:00Z",
+      "manual_clause": "",
+      "quote": "services: [chronyd, sshd, node-exporter, mosquitto]",
+      "role": "cause"
+     },
+     {
+      "file_path": "logs/node-04/syslog.log",
+      "line_start": 1223,
+      "line_end": 1223,
+      "timestamp": "2026-11-03T19:12:30.850Z",
+      "manual_clause": "",
+      "quote": "ack latency 2310 ms from 10.20.0.10:8883, shedding QoS0 frames",
+      "role": "symptom"
+     },
+     {
+      "file_path": "logs/node-04/syslog.log",
+      "line_start": 1246,
+      "line_end": 1246,
+      "timestamp": "2026-11-03T20:01:00.220Z",
+      "manual_clause": "",
+      "quote": "ack latency 2310 ms from 10.20.0.10:8883, shedding QoS0 frames",
+      "role": "symptom"
+     }
+    ],
+    "symptoms": [
+     {
+      "node": "node-04",
+      "timestamp": "2026-11-03T19:12:30.850Z",
+      "description": "pubq sees 2310 ms broker ack latency and sheds QoS0 frames.",
+      "citation": {
+       "file_path": "logs/node-04/syslog.log",
+       "line_start": 1223,
+       "line_end": 1223,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "ack latency 2310 ms from 10.20.0.10:8883, shedding QoS0 frames",
+       "role": ""
+      }
+     },
+     {
+      "node": "node-04",
+      "timestamp": "2026-11-03T20:01:00.220Z",
+      "description": "The same 2310 ms ack latency and QoS0 shedding recur.",
+      "citation": {
+       "file_path": "logs/node-04/syslog.log",
+       "line_start": 1246,
+       "line_end": 1246,
+       "timestamp": "",
+       "manual_clause": "",
+       "quote": "ack latency 2310 ms from 10.20.0.10:8883, shedding QoS0 frames",
+       "role": ""
+      }
+     }
+    ],
+    "remediation": [
+     "Inspect node-10 mosquitto CPU, disk, network and client queue depth, and reduce publish rate or raise QoS for critical frames.",
+     "Add broker-side latency and queue metrics so the bottleneck can be distinguished from node-04 pubq starvation."
+    ]
+   }
+  ],
+  "timeline": [
+   {
+    "timestamp": "2026-11-01T22:00:00Z",
+    "node": "node-04",
+    "kind": "condition",
+    "event": "Baseline shows UART2 in RS-485 mode at 19200 baud.",
+    "root_cause_rank": 1,
+    "citation": {
+     "file_path": "config/baseline/node-04.yaml",
+     "line_start": 21,
+     "line_end": 21,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-03T03:00:02.414Z",
+    "node": "node-01",
+    "kind": "change",
+    "event": "logrotate starts rotating and compressing 41 logs.",
+    "root_cause_rank": 2,
+    "citation": {
+     "file_path": "logs/node-01/syslog.log",
+     "line_start": 782,
+     "line_end": 782,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-03T03:00:46.722Z",
+    "node": "node-01",
+    "kind": "symptom",
+    "event": "systemd-journald watchdog expires at 8 s.",
+    "root_cause_rank": 2,
+    "citation": {
+     "file_path": "logs/node-01/syslog.log",
+     "line_start": 783,
+     "line_end": 783,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-03T03:00:48.736Z",
+    "node": "node-01",
+    "kind": "symptom",
+    "event": "EG-410 hardware watchdog resets the board.",
+    "root_cause_rank": 2,
+    "citation": {
+     "file_path": "logs/node-01/syslog.log",
+     "line_start": 784,
+     "line_end": 784,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-03T14:08:30.000Z",
+    "node": "node-07",
+    "kind": "symptom",
+    "event": "PB300 watchdog reset with RESET_CAUSE=0x04.",
+    "root_cause_rank": 1,
+    "citation": {
+     "file_path": "logs/node-07/dmesg.log",
+     "line_start": 15,
+     "line_end": 15,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-03T17:55:00.300Z",
+    "node": "node-05",
+    "kind": "symptom",
+    "event": "Coolant-inlet ch1 CRC retries exhausted; stale value published.",
+    "root_cause_rank": 1,
+    "citation": {
+     "file_path": "logs/node-05/syslog.log",
+     "line_start": 1184,
+     "line_end": 1184,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-03T19:12:30.850Z",
+    "node": "node-04",
+    "kind": "symptom",
+    "event": "pubq reports 2310 ms broker ack latency and sheds QoS0 frames.",
+    "root_cause_rank": 3,
+    "citation": {
+     "file_path": "logs/node-04/syslog.log",
+     "line_start": 1223,
+     "line_end": 1223,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-04T03:00:37.000Z",
+    "node": "node-01",
+    "kind": "symptom",
+    "event": "Recurrence: snapshotd blocked for more than 8 s.",
+    "root_cause_rank": 2,
+    "citation": {
+     "file_path": "logs/node-01/dmesg.log",
+     "line_start": 24,
+     "line_end": 24,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-04T10:53:50.035Z",
+    "node": "node-06",
+    "kind": "symptom",
+    "event": "Loop controller logs coolant-inlet value of 30.8 C.",
+    "root_cause_rank": 1,
+    "citation": {
+     "file_path": "logs/node-06/syslog.log",
+     "line_start": 1655,
+     "line_end": 1655,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   },
+   {
+    "timestamp": "2026-11-04T14:21:00.000Z",
+    "node": "node-07",
+    "kind": "symptom",
+    "event": "Second PB300 watchdog reset.",
+    "root_cause_rank": 1,
+    "citation": {
+     "file_path": "logs/node-07/dmesg.log",
+     "line_start": 19,
+     "line_end": 19,
+     "timestamp": "",
+     "manual_clause": "",
+     "quote": "",
+     "role": ""
+    }
+   }
+  ],
+  "dismissed": [
+   {
+    "title": "VX-2 SoC temperature rise on node-02/node-08",
+    "node": "node-02",
+    "why_benign": "The fan PWM tracks the configured curve against board temperature: at board ~56 C the curve [[40,30],[60,50],[75,80],[85,100]] yields about 46-50% PWM, matching the observed 45-50%. SoC ~76 C remains below the curve's 85 C upper point, and no throttle or shutdown is logged.",
+    "citations": [
+     {
+      "file_path": "config/baseline/node-08.yaml",
+      "line_start": 16,
+      "line_end": 16,
+      "timestamp": "",
+      "manual_clause": "",
+      "quote": "curve: [[40, 30], [60, 50], [75, 80], [85, 100]]",
+      "role": ""
+     },
+     {
+      "file_path": "logs/node-02/sensors.jsonl",
+      "line_start": 1201,
+      "line_end": 1201,
+      "timestamp": "",
+      "manual_clause": "",
+      "quote": "\"soc_c\": 74.8, \"board_c\": 56.3, \"fan_pwm\": 48",
+      "role": ""
+     },
+     {
+      "file_path": "logs/node-08/sensors.jsonl",
+      "line_start": 1217,
+      "line_end": 1217,
+      "timestamp": "",
+      "manual_clause": "",
+      "quote": "\"soc_c\": 74.1, \"board_c\": 54.8, \"fan_pwm\": 47",
+      "role": ""
+     }
+    ]
+   },
+   {
+    "title": "nf_conntrack helper-assignment messages",
+    "node": "node-01",
+    "why_benign": "This is the kernel's secure default notice, not an error, and it appears on many nodes.",
+    "citations": [
+     {
+      "file_path": "logs/node-01/syslog.log",
+      "line_start": 165,
+      "line_end": 165,
+      "timestamp": "",
+      "manual_clause": "",
+      "quote": "nf_conntrack: default automatic helper assignment has been turned off for security reasons",
+      "role": ""
+     }
+    ]
+   },
+   {
+    "title": "UFW blocks of UDP/5353 mDNS",
+    "node": "node-01",
+    "why_benign": "mDNS multicast is expected on the edge network; the firewall is applying normal policy.",
+    "citations": [
+     {
+      "file_path": "logs/node-01/syslog.log",
+      "line_start": 792,
+      "line_end": 792,
+      "timestamp": "",
+      "manual_clause": "",
+      "quote": "[UFW BLOCK] IN=eth0 SRC=10.20.9.52 DST=10.20.0.1 PROTO=UDP DPT=5353",
+      "role": ""
+     }
+    ]
+   },
+   {
+    "title": "rsyslog imjournal rate-limit drops",
+    "node": "node-01",
+    "why_benign": "rsyslog rate limiting under bursty logging drops messages; it is a logging-visibility issue, not a hardware fault.",
+    "citations": [
+     {
+      "file_path": "logs/node-01/syslog.log",
+      "line_start": 161,
+      "line_end": 161,
+      "timestamp": "",
+      "manual_clause": "",
+      "quote": "imjournal: 229 messages lost due to rate-limiting",
+      "role": ""
+     }
+    ]
+   },
+   {
+    "title": "chronyd source-selection offsets",
+    "node": "node-01",
+    "why_benign": "Sub-10 ms offsets to the site NTP source are normal time-sync corrections.",
+    "citations": [
+     {
+      "file_path": "logs/node-01/syslog.log",
+      "line_start": 162,
+      "line_end": 162,
+      "timestamp": "",
+      "manual_clause": "",
+      "quote": "Selected source 10.20.0.1 (offset -5.88 ms)",
+      "role": ""
+     }
+    ]
+   },
+   {
+    "title": "DHCP renewals on eth1 maintenance interface",
+    "node": "node-01",
+    "why_benign": "eth1 is the 100 Mbit maintenance VLAN 99 interface, so DHCPACKs are expected.",
+    "citations": [
+     {
+      "file_path": "logs/node-01/syslog.log",
+      "line_start": 787,
+      "line_end": 787,
+      "timestamp": "",
+      "manual_clause": "",
+      "quote": "DHCPACK on eth1 to 10.99.0.65",
+      "role": ""
+     },
+     {
+      "file_path": "config/baseline/node-03.yaml",
+      "line_start": 20,
+      "line_end": 20,
+      "timestamp": "",
+      "manual_clause": "",
+      "quote": "eth1: {speed: 100, vlan: 99, note: maintenance}",
+      "role": ""
+     }
+    ]
+   },
+   {
+    "title": "perf event sample-rate self-tuning",
+    "node": "node-01",
+    "why_benign": "The kernel lowers perf_event_max_sample_rate when interrupts are slow; this is self-tuning information, not a hardware fault.",
+    "citations": [
+     {
+      "file_path": "logs/node-01/dmesg.log",
+      "line_start": 15,
+      "line_end": 15,
+      "timestamp": "",
+      "manual_clause": "",
+      "quote": "perf: interrupt took too long (8306 > 2500), lowering kernel.perf_event_max_sample_rate",
+      "role": ""
+     }
+    ]
+   }
+  ]
+ }
+}
