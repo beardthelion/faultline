@@ -98,7 +98,7 @@ def cmd_audit(args) -> dict:
     else:
         payload, stats = packer.load(run)
         _say(f"sending {stats.total_tokens:,} tokens to Savant in one prompt")
-        out, label = run / "audit.json", "full-context"
+        out, label = run / (args.out_name or "audit.json"), "full-context"
     res = auditor.run(payload, out, label=label)
     a = res["audit"]
     _say(f"  {len(a['root_causes']) if a else 0} root causes, {res['prompt_tokens']:,} prompt tokens ({res['cached_tokens']:,} cached), "
@@ -126,7 +126,7 @@ def cmd_eval(args) -> dict:
     for key in ("savant_full", "savant_rag"):
         s = ev.get(key)
         if s and s.get("parsed"):
-            _say(f"{key}: {s['faults_found']}/5 faults, precision {s['precision']:.0%}, red herrings flagged {s['red_herring_false_positives']}/6, "
+            _say(f"{key}: {s['faults_found']}/5 faults found, {s['faults_partial']} partial, precision {s['precision']:.0%}, red herrings flagged {s['red_herring_false_positives']}/6, "
                  f"dismissed {s['red_herrings_dismissed']}/6, citations {s['citations_valid']}/{s['citations_total']} resolve, "
                  f"evidence {s['ground_truth_evidence_cited']}/{s['ground_truth_evidence_total']}, \x24{s['cost_usd']:.4f}, {s['total_s']}s")
     _say(f"wrote {run / 'eval.json'} and {run / 'report.md'}")
@@ -182,6 +182,7 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("run")
     sp.add_argument("--rag", action="store_true", help="send only the TF-IDF chunks instead (small-context comparison)")
     sp.add_argument("--k", type=int, default=8, help="chunks per question for --rag")
+    sp.add_argument("--out-name", help="write the full-context audit under another name (repeat runs)")
     sp.set_defaults(fn=cmd_audit)
     sp = sub.add_parser("eval", help="score audits and baseline against the ground truth")
     sp.add_argument("run")
@@ -197,7 +198,7 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--dry-run", action="store_true", help="never call the API (the default unless --live)")
     sp.add_argument("--no-rag", action="store_true", help="skip the RAG-chunks comparison call")
     sp.add_argument("--k", type=int, default=8)
-    sp.set_defaults(fn=cmd_demo, rag=False)
+    sp.set_defaults(fn=cmd_demo, rag=False, out_name=None)
     args = p.parse_args(argv)
     try:
         args.fn(args)

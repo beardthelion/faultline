@@ -33,7 +33,8 @@ def _graph(findings: list[dict], matched: dict[int, str]) -> str:
         a = 2 * math.pi * i / len(NODES) - math.pi / 2
         pos[n] = (cx + 170 * math.cos(a), cy + 160 * math.sin(a))
     for i, p in enumerate(PSUS):
-        pos[p] = (cx - 60 + 60 * i, cy)
+        a = 2 * math.pi * i / len(PSUS) - math.pi / 2
+        pos[p] = (cx + 62 * math.cos(a), cy + 58 * math.sin(a))
     out = [f'<svg viewBox="0 0 {W} {Hh}" class="graph" role="img" aria-label="fault graph">',
            '<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
            '<path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>']
@@ -140,27 +141,37 @@ def _cite_rows(cits: list[dict], corpus: dict[str, list[str]], checks) -> str:
     return '<table class="cites"><tr><th>Savant cites</th><th>Corpus at that line</th></tr>' + "".join(rows) + "</table>"
 
 
+def _badge(i: int, matched: dict[int, str], s: dict) -> str:
+    if i not in matched:
+        return " <span class=bad>no planted match</span>"
+    if matched[i] in s.get("faults_partial_ids", []):
+        return f" <span class=part>{matched[i]} partial: originating change not cited</span>"
+    return f" <span class=ok>{matched[i]}</span>"
+
+
 def _compare(ev: dict) -> str:
     """One bar per approach: how many of the five planted faults it could answer."""
-    rows: list[tuple[str, int, str]] = []
+    rows: list[tuple[str, int, int, str, bool]] = []
     for r in ev["baseline"]["runs"]:
         if r["mode"] == "per_fault_query":
-            rows.append((f"TF-IDF retrieval, top {r['k']} chunks per question", r["fully_evidenced"],
-                         f"{r['evidence_found']}/{r['evidence_total']} evidence lines retrieved; root-cause line in {r['cause_found']}/5"))
-    rag = ev.get("savant_rag") or {}
-    if rag.get("parsed"):
-        rows.append((f"Savant on the retrieved chunks ({rag['prompt_tokens']:,} tokens)", rag["faults_found"],
-                     f"{rag['findings']} findings, {rag['ground_truth_evidence_cited']}/{rag['ground_truth_evidence_total']} evidence lines cited"))
-    full = ev.get("savant_full") or {}
-    if full.get("parsed"):
-        rows.append((f"Savant on the whole bundle ({full['prompt_tokens']:,} tokens)", full["faults_found"],
-                     f"{full['findings']} findings, {full['ground_truth_evidence_cited']}/{full['ground_truth_evidence_total']} evidence lines cited"))
+            rows.append((f"TF-IDF retrieval, top {r['k']} chunks per question", r["fully_evidenced"], 0,
+                         f"{r['evidence_found']}/{r['evidence_total']} evidence lines retrieved; root-cause line in {r['cause_found']}/5", False))
+    for key, name, win in (("savant_rag", "Savant on the retrieved chunks", False), ("savant_full", "Savant on the whole bundle", True)):
+        x = ev.get(key) or {}
+        if x.get("parsed"):
+            part = f", {x['faults_partial']} partial ({' '.join(x['faults_partial_ids'])})" if x["faults_partial"] else ""
+            rows.append((f"{name} ({x['prompt_tokens']:,} tokens)", x["faults_found"], x["faults_partial"],
+                         f"{x['findings']} findings{part}; {x['ground_truth_evidence_cited']}/{x['ground_truth_evidence_total']} evidence lines cited", win))
     bars = "".join(
-        f'<div class="bar"><div class="blab">{E(name)}</div><div class="btrack"><div class="bfill{" win" if i == len(rows) - 1 and full.get("parsed") else ""}" '
-        f'style="width:{max(2, 20 * n)}%"></div><span class="bnum">{n}/5</span></div><div class="bsub">{E(sub)}</div></div>'
-        for i, (name, n, sub) in enumerate(rows))
-    return ('<section><h2>Same five faults, three ways</h2><p class="hint">Retrieval rows count faults whose cause, linking, clause and '
-            'symptom lines all came back. Savant rows count faults matched by the scorer against the hidden ground truth.</p>' + bars + "</section>")
+        f'<div class="bar"><div class="blab">{E(name)}</div><div class="btrack">'
+        f'<div class="bfill{" win" if win else ""}" style="width:{max(2, 20 * n)}%"></div>'
+        + (f'<div class="bpart" style="left:{20 * n}%;width:{20 * p}%"></div>' if p else "")
+        + f'<span class="bnum">{n}/5{f" + {p} partial" if p else ""}</span></div><div class="bsub">{E(sub)}</div></div>'
+        for name, n, p, sub, win in rows)
+    return ('<section><h2>Same five faults, three ways</h2><p class="hint">Retrieval rows: faults whose cause, linking, clause and '
+            'symptom lines all came back in the top chunks. Savant rows: faults the scorer matched against the hidden ground truth '
+            'with the originating change cited; partial means the chain and clause were right but the originating change was not cited.</p>'
+            + bars + "</section>")
 
 
 def render(run_dir: Path) -> Path:
@@ -191,8 +202,9 @@ def render(run_dir: Path) -> Path:
 
     cards = [card("Bundle", f"{pack.get('total_tokens', 0) / 1e6:.2f}M", f"tokens (o200k), {pack.get('files', 0)} files, one prompt")]
     if s.get("parsed"):
+        part = f", {s['faults_partial']} partial ({' '.join(s['faults_partial_ids'])})" if s.get("faults_partial") else ""
         cards.append(card("Savant, whole bundle", f"{s['faults_found']}/{s['faults_total']}",
-                          f"faults found, {s['findings']} reported, {s['red_herring_false_positives']} red herrings flagged", "good"))
+                          f"root causes traced to the originating change{part}; {s['red_herring_false_positives']} red herrings flagged", "good"))
         cards.append(card("Citations", f"{s['citations_valid']}/{s['citations_total']}", "resolve to the quoted corpus line"))
         cards.append(card("Cost and time", f"\x24{s['cost_usd']:.3f}", f"{s['total_s']} s, {s['prompt_tokens']:,} prompt tokens, {s['cached_tokens']:,} cached"))
     if rag.get("parsed"):
@@ -210,7 +222,7 @@ def render(run_dir: Path) -> Path:
                     + _graph(a["root_causes"], matched) + '</div><div><h2>Root causes</h2><ol class="rclist">'
                     + "".join(f'<li><span class="dot" style="background:{CAT_COLORS.get(rc["category"], "#495057")}"></span>'
                               f'<b>{E(rc["title"])}</b> <span class="tag">{E(rc["category"])}</span>'
-                              f'{" <span class=ok>" + matched[i] + "</span>" if i in matched else " <span class=bad>no planted match</span>"}</li>'
+                              f'{_badge(i, matched, s)}</li>'
                               for i, rc in enumerate(a["root_causes"])) + "</ol></div></section>")
         body.append('<section><h2>Causal timeline</h2><p class="hint">Filled circle = originating change or condition, diamond = linking '
                     'evidence, open triangle = symptom. Hover for times.</p>' + _timeline(a["root_causes"], matched, t0, a["timeline"]) + "</section>")
@@ -219,7 +231,7 @@ def render(run_dir: Path) -> Path:
             rem = "".join(f"<li>{E(r)}</li>" for r in rc["remediation"])
             cits = rc["citations"] + [x["citation"] for x in rc["symptoms"] if x.get("citation")]
             body.append(f'<section class="finding" style="border-left-color:{col}"><h3>#{rc["rank"]} {E(rc["title"])} '
-                        f'{"<span class=ok>" + matched[i] + "</span>" if i in matched else ""}</h3>'
+                        f'{_badge(i, matched, s)}</h3>'
                         f'<p class="meta">{E(rc["cause_node"])} at {E(rc["cause_time"])} &rarr; {E(", ".join(rc["affected_nodes"]))} from {E(rc["first_symptom_time"])}</p>'
                         f'<p>{E(rc["mechanism"])}</p><details open><summary>Citations ({len(cits)})</summary>'
                         + _cite_rows(cits, corpus, lambda c: check_citation(c, corpus)) + "</details>"
@@ -263,6 +275,7 @@ h1{margin:18px 0 4px;font-size:26px}h2{font-size:18px;margin:18px 0 6px}h3{font-
 .rclist li{margin:4px 0}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .tag{font-size:11px;background:#e9ecef;border-radius:4px;padding:1px 5px}
 .ok{font-size:11px;background:#d3f9d8;color:#2b8a3e;border-radius:4px;padding:1px 6px;font-weight:600}
+.part{font-size:11px;background:#fff3bf;color:#e67700;border-radius:4px;padding:1px 6px;font-weight:600}
 .bad{font-size:11px;background:#ffe3e3;color:#c92a2a;border-radius:4px;padding:1px 6px;font-weight:600}
 .finding{background:#fff;border:1px solid #dee2e6;border-left:6px solid;border-radius:8px;margin:12px auto}
 .meta{color:#495057;font-size:13px}
@@ -272,7 +285,7 @@ table{border-collapse:collapse;width:100%;background:#fff}td,th{border:1px solid
 .dismiss{background:#fff;border:1px solid #dee2e6;border-radius:8px;padding:8px;margin:8px 0}
 .bar{display:grid;grid-template-columns:330px 1fr;gap:2px 12px;margin:6px 0}.blab{font-weight:600}
 .btrack{background:#e9ecef;border-radius:5px;height:22px;position:relative}.bfill{background:#fa5252;height:100%;border-radius:5px}
-.bfill.win{background:#2b8a3e}.bnum{position:absolute;left:8px;top:2px;font-weight:700;font-size:13px}.bsub{grid-column:2;font-size:12px;color:#868e96}
+.bfill.win{background:#2b8a3e}.bpart{position:absolute;top:0;height:100%;background:#fcc419;border-radius:0 5px 5px 0}.bnum{position:absolute;left:8px;top:2px;font-weight:700;font-size:13px}.bsub{grid-column:2;font-size:12px;color:#868e96}
 @media(max-width:900px){.two{grid-template-columns:1fr}}
 """
     page = f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Faultline report</title><style>{css}</style></head><body>{"".join(body)}</body></html>\n'

@@ -8,7 +8,14 @@ from pathlib import Path
 
 from .auditor import all_citations
 
-SLACK = 3  # lines of tolerance when matching a citation to a ground-truth line
+# Tolerance when matching a citation to a ground-truth line. Log lines get a little slack because
+# neighbouring lines describe the same event; document, config and ticket lines must be cited exactly,
+# since the next line is usually a different clause or setting.
+LOG_SLACK = 2
+
+
+def _slack(file: str) -> int:
+    return LOG_SLACK if file.startswith("logs/") else 0
 
 
 def _norm(s: str) -> str:
@@ -16,7 +23,8 @@ def _norm(s: str) -> str:
 
 
 def _cites(cits: list[dict], file: str, line: int) -> bool:
-    return any(c and c["file_path"] == file and c["line_start"] - SLACK <= line <= c["line_end"] + SLACK for c in cits)
+    k = _slack(file)
+    return any(c and c["file_path"] == file and c["line_start"] - k <= line <= c["line_end"] + k for c in cits)
 
 
 def _finding_cits(rc: dict) -> list[dict]:
@@ -86,7 +94,9 @@ def score(audit_result: dict, truth: dict, corpus: dict[str, list[str]]) -> dict
     rh_out = []
     dismiss_text = [(_norm(d["title"] + " " + d["why_benign"] + " " + d["node"]), d["citations"]) for d in a["dismissed"]]
     for r in truth["red_herrings"]:
-        ev = r["evidence"]
+        # Citing the benign-behaviour clause is not a false positive; reporting the alarming line as a fault is.
+        ev = [e for e in r["evidence"] if e["role"] == "evidence"]
+        ev_all = r["evidence"]
         flagged = []
         for fi, rc in enumerate(findings):
             if fi in used_f:
@@ -94,7 +104,7 @@ def score(audit_result: dict, truth: dict, corpus: dict[str, list[str]]) -> dict
             cits = _finding_cits(rc)
             if any(_cites(cits, e["file"], e["line"]) for e in ev) or (_terms_hit(_finding_text(rc), r["terms"]) and r["node"] in _finding_text(rc)):
                 flagged.append(rc["rank"])
-        dismissed = any(any(_cites(cits, e["file"], e["line"]) for e in ev) or (_terms_hit(t, r["terms"]) and r["node"] in t)
+        dismissed = any(any(_cites(cits, e["file"], e["line"]) for e in ev_all) or (_terms_hit(t, r["terms"]) and r["node"] in t)
                         for t, cits in dismiss_text)
         rh_out.append({"id": r["id"], "title": r["title"], "reported_as_fault": bool(flagged), "finding_ranks": flagged,
                        "dismissed_with_reason": dismissed})
@@ -104,8 +114,12 @@ def score(audit_result: dict, truth: dict, corpus: dict[str, list[str]]) -> dict
     q_checked = sum(c["quote_checked"] for c in checks)
     q_ok = sum(c["quote_ok"] for c in checks)
 
-    tp = len(matches)
-    precision = tp / len(findings) if findings else 0.0
+    # A fault counts as found only when the finding cites the originating change or condition line.
+    # A finding that explains the chain but blames a later condition is "partial": not a false positive,
+    # not a full find either.
+    tp = sum(m["cause_cited"] for m in matches.values())
+    partial = len(matches) - tp
+    precision = len(matches) / len(findings) if findings else 0.0
     recall = tp / len(faults)
     ev_total = sum(len(f["evidence"]) for f in faults)
     ev_cited = sum(m["evidence_cited"] for m in matches.values())
@@ -115,12 +129,14 @@ def score(audit_result: dict, truth: dict, corpus: dict[str, list[str]]) -> dict
         "parse_notes": audit_result.get("parse_notes", []),
         "findings": len(findings),
         "faults_found": tp,
+        "faults_partial": partial,
+        "faults_partial_ids": [m["fault"] for m in matches.values() if not m["cause_cited"]],
         "faults_total": len(faults),
         "precision": round(precision, 3),
         "recall": round(recall, 3),
-        "f1": round(2 * precision * recall / (precision + recall), 3) if tp else 0.0,
+        "f1": round(2 * precision * recall / (precision + recall), 3) if tp else 0.0,  # noqa: E501
         "matches": [matches[g] for g in sorted(matches)],
-        "missed": [f["id"] for gi, f in enumerate(faults) if gi not in matches],
+        "missed": [f["id"] for gi, f in enumerate(faults) if gi not in matches],  # not even partially
         "unmatched_findings": [rc["rank"] for fi, rc in enumerate(findings) if fi not in used_f],
         "ground_truth_evidence_cited": ev_cited,
         "ground_truth_evidence_total": ev_total,
@@ -172,8 +188,9 @@ def report_markdown(ev: dict) -> str:
             continue
         L.append("| metric | value |")
         L.append("|---|---|")
-        L.append(f"| faults found (recall) | {s['faults_found']}/{s['faults_total']} ({s['recall']:.0%}) |")
-        L.append(f"| findings reported / precision | {s['findings']} / {s['precision']:.0%} |")
+        L.append(f"| faults found, originating change cited (recall) | {s['faults_found']}/{s['faults_total']} ({s['recall']:.0%}) |")
+        L.append(f"| partial: chain right, originating change not cited | {s['faults_partial']} {' '.join(s['faults_partial_ids'])} |")
+        L.append(f"| findings reported / share tied to a planted fault | {s['findings']} / {s['precision']:.0%} |")
         L.append(f"| red herrings reported as faults | {s['red_herring_false_positives']}/6 |")
         L.append(f"| red herrings dismissed with a reason | {s['red_herrings_dismissed']}/6 |")
         L.append(f"| ground-truth evidence lines cited | {s['ground_truth_evidence_cited']}/{s['ground_truth_evidence_total']} |")

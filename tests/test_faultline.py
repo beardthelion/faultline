@@ -206,3 +206,15 @@ def test_auditor_retries_unparseable_answer(monkeypatch, tmp_path):
     res = auditor.run("payload", tmp_path / "audit.json", progress=False)
     assert len(res["calls"]) == 2 and res["audit"]["root_causes"][0]["title"] == "t"
     assert (tmp_path / "audit.md").exists()
+
+def test_eval_counts_chain_without_originating_change_as_partial(tmp_path, small):
+    docs, truth = small
+    bundle, _ = corpus_gen.write(tmp_path, docs, truth)
+    corpus = evaluate.load_corpus(bundle)
+    f = truth["faults"][0]
+    cits = [{"file_path": e["file"], "line_start": e["line"], "quote": e["text"][:30]} for e in f["evidence"] if e["role"] != "cause"]
+    audit = {"label": "t", "audit": auditor.normalise({"root_causes": [
+        {"rank": 1, "title": f["title"], "cause_node": "psu-b", "affected_nodes": f["symptom_nodes"], "mechanism": f["title"], "citations": cits}]})}
+    s = evaluate.score(audit, truth, corpus)
+    assert s["faults_found"] == 0 and s["faults_partial"] == 1 and s["faults_partial_ids"] == [f["id"]]
+    assert s["precision"] == 1.0
