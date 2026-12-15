@@ -8,11 +8,12 @@ harness and pinout tables, and the change, RMA and operator tickets. Savant read
 root causes, each tied to the originating change, every linking hop, the datasheet clause that was violated, and the
 symptom, with file and line citations that the scorer checks against the corpus.
 
-![Terminal recording: generate a 3M-token bundle, pack it, run the retrieval baseline, one Savant call, score it](docs/media/scale.gif)
+![Faultline dashboard: load a bundle, ask Savant a question live, read the cited answer beside the keyword baseline, open a cited corpus line, read the report](docs/media/ui.gif)
 
-A real session recorded 2026-12-15 with asciinema and rendered with agg ([scale.mp4](docs/media/scale.mp4) is the same
-recording, [scale.cast](docs/media/scale.cast) the raw cast). Idle time is cut to 2 s; the Savant call took 623.7 s, as
-its summary line shows.
+The dashboard (`faultline ui`, below) in a real recorded session on the default 553k-token bundle: the bundle
+ledger, a typed question, the live call's progress, the answer with checked citations beside the keyword baseline, a
+cited line opened in the corpus, and the report. Sped up; the full recording is [ui.mp4](docs/media/ui.mp4). The
+call shown took 38.7 s, 560,512 of 560,578 prompt tokens came from cache, and it cost $0.007.
 
 ## Why this needs a long context
 
@@ -37,22 +38,56 @@ Measured 2026-12-15 (CT), seed 7, model `subq-savant-1.4`. Every number below is
 | Approach | Faults found | Notes |
 |---|---|---|
 | TF-IDF retrieval, top 4 / 20 / 50 chunks per symptom question | 0 / 0 / 0 of 5 fully evidenced | 4, 8 and 9 of 35 evidence lines retrieved; the root-cause line came back for 0, 1 and 1 faults |
-| Savant on the retrieved chunks (top 8 per question, 46 chunks, 23,842 prompt tokens) | 1 of 5 | 3 findings, 4 of 35 evidence lines cited, $0.022, 568.3 s |
-| Savant on the whole bundle, run 1 | 4 of 5, plus F1 partial | 5 findings, 0 of 6 red herrings flagged, 6 of 6 dismissed with the clause, 91 of 91 citations resolve, 0 cached, 566.0 s to first token, 669.4 s total, $0.333 |
-| Savant on the whole bundle, run 2 (recorded above) | 5 of 5 | 5 findings, 0 of 6 red herrings flagged, 6 of 6 dismissed, 86 of 86 citations resolve, 63 of 63 quotes found at the cited lines, 3,081,344 of 3,081,410 prompt tokens cached, 534.6 s to first token, 623.7 s total, $0.057 |
+| Embedding retrieval (bge-small-en-v1.5), top 4 / 20 / 50 | 0 / 0 / 0 of 5 fully evidenced | 2, 3 and 3 of 35 evidence lines retrieved; the root-cause line came back for 0, 0 and 0 faults |
+| Savant on the TF-IDF chunks (top 8 per question, 46 chunks, 23,842 prompt tokens) | 1 of 5 | 3 findings, 4 of 35 evidence lines cited, $0.022, 568.3 s |
+| Savant on the embedding chunks (44 chunks at the same token budget, 22,990 prompt tokens) | 0 of 5, F3 partial | 3 findings, 1 of 35 evidence lines cited, 42 of 42 citations resolve, $0.027, 810.1 s |
+| Savant on the whole bundle, 5 runs | 24 of 25 fault finds, 1 partial | 4 of 5 runs found all five; 0 of 30 red herrings flagged; 432 of 432 citations resolve; $0.850 for all five |
+
+The five whole-bundle runs, identical prompt, bundle and scorer:
+
+| Run | Started (UTC) | F1 | F2 | F3 | F4 | F5 | Red herrings flagged | Citations resolve | Quotes match | Evidence cited | Prompt / cached / output tokens | First token / total | Cost |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 18:20:24 | partial | found | found | found | found | 0/6 | 91/91 | 72/72 | 27/35 | 3,081,410 / 0 / 48,838 | 566.0 s / 669.4 s | $0.333 |
+| 2 | 18:37:43 | found | found | found | found | found | 0/6 | 86/86 | 63/63 | 24/35 | 3,081,410 / 3,081,344 / 53,185 | 534.6 s / 623.7 s | $0.057 |
+| 3 | 20:06:49 | found | found | found | found | found | 0/6 | 82/82 | 68/68 | 23/35 | 3,081,410 / 0 / 64,824 | 731.9 s / 810.1 s | $0.341 |
+| 4 | 20:20:19 | found | found | found | found | found | 0/6 | 79/79 | 62/62 | 27/35 | 3,081,410 / 3,081,344 / 57,720 | 544.5 s / 626.1 s | $0.060 |
+| 5 | 20:30:46 | found | found | found | found | found | 0/6 | 94/94 | 75/75 | 27/35 | 3,081,410 / 3,081,344 / 57,914 | 608.0 s / 690.4 s | $0.060 |
+
+Per fault over 5 runs: F1 found 4, partial 1; F2, F3, F4 and F5 found 5 of 5. No fault was missed outright and no run
+reported a red herring as a fault. Evidence lines cited ranged from 23 to 27 of 35; the rest are supporting symptom
+lines, not the chain. First token took 534.6 to 731.9 s (median 566.0), total 623.7 to 810.1 s (median 669.4).
 
 Run 1's F1 is scored partial on purpose: Savant traced the PSU channel B foldback, cited the derating clause, the
 brown-out clause, the shared feed and the reset, but blamed afternoon heat alone and never cited node-03's governor
-change. Run 2, same prompt, cited CHG-2291 as the origin. One partial in two runs at 3M tokens is the honest variance
-figure; two runs are not enough to call it a rate.
+change. Runs 2 to 5 cited CHG-2291 as the origin. Five runs is still a small sample: 24 of 25 is an observation, not
+a measured error rate.
+
+Prompt cache: runs 2, 4 and 5 were served 3,081,344 of 3,081,410 prompt tokens from cache, at about a sixth of the
+uncached cost. Run 2 started 17 minutes after run 1 started (about 6 minutes after it finished). Run 3 started 89
+minutes after run 2 started, about 78 minutes after it finished, and missed the cache completely. Runs 4 and 5 each
+started as the previous one finished, about 13.5 and 10.5 minutes after the previous start, and hit. So the 3M-token
+prefix stayed cached for at least about 6 minutes after a call ended and was gone by about 78 minutes; the expiry in
+between was not measured.
 
 **Default bundle, 552,783 tokens** (561,081 as counted by SubQ).
 
 | Approach | Faults found | Notes |
 |---|---|---|
 | TF-IDF retrieval, top 4 / 20 / 50 | 0 / 0 / 0 of 5 fully evidenced | 4, 6 and 11 of 35 evidence lines; root-cause line for 0, 0 and 1 faults |
-| Savant on the retrieved chunks (47 chunks, 24,646 prompt tokens) | 0 of 5, F3 partial | 4 findings, 1 of 35 evidence lines cited, $0.039, 885.7 s |
+| Embedding retrieval (bge-small-en-v1.5), top 4 / 20 / 50 | 0 / 0 / 0 of 5 fully evidenced | 2, 5 and 7 of 35 evidence lines; root-cause line for 0, 0 and 0 faults |
+| Savant on the TF-IDF chunks (47 chunks, 24,646 prompt tokens) | 0 of 5, F3 partial | 4 findings, 1 of 35 evidence lines cited, $0.039, 885.7 s |
+| Savant on the embedding chunks (47 chunks at the same token budget, 23,946 prompt tokens) | 0 of 5, F3 and F4 partial | 3 findings, 3 of 35 evidence lines cited, 64 of 64 citations resolve, $0.018, 416.5 s |
 | Savant on the whole bundle | 5 of 5 | 5 findings, 0 red herrings flagged, 6 of 6 dismissed, 96 of 96 citations resolve, 78 of 78 quotes match, 29 of 35 evidence lines cited, 610.3 s to first token, 690.6 s total, $0.089 |
+
+**Embedding baseline.** The dense retriever is `BAAI/bge-small-en-v1.5` as the quantized ONNX build
+`Qdrant/bge-small-en-v1.5-onnx-Q` at revision `aa8f8b060edb00e03bfdd08813a2949946c8ba55`, run on CPU with fastembed
+0.10.0 and onnxruntime 1.32.0. It uses the same 512-token chunks (file path included) and the same per-fault operator
+questions as TF-IDF; the Savant comparison fills the same token budget as the TF-IDF top-8 run, taking chunks
+round-robin by rank across the questions. It did worse than TF-IDF on evidence coverage at both sizes. One likely
+reason, not tested: bge-small reads at most 512 of its own word-piece tokens per chunk, so long log chunks are
+truncated, and the symptom questions share exact tokens (node names, `RESET_CAUSE=0x04`, part numbers) with the logs
+that a keyword index matches directly. Either way, neither retriever brought back a full chain for any fault. Savant on
+the embedding chunks found none of the five at either size; on the TF-IDF chunks it found 1 at scale and 0 at default.
 
 What the RAG-fed runs got wrong is the point. Given the chunks a retriever returns for "node-07 rebooted with
 RESET_CAUSE=0x04", Savant correctly explains a brown-out from the PB-300 manual, then stops: the chunks hold no
@@ -60,8 +95,14 @@ governor change and no shared power feed. Given the chunks for the stale coolant
 capacitance from the SH-20 datasheet but cannot name the BSP upgrade that switched the bus speed. The reasoning is
 the same model; the missing input is the long context.
 
-Latency is dominated by reasoning, not by prompt size: a 24k-token RAG prompt took 885.7 s and the 3M-token prompt
-623.7 s. Treat every timing above as one observation.
+Latency is dominated by reasoning, not by prompt size: the 24k-token RAG prompts took 416.5 to 885.7 s and the
+3M-token prompt 623.7 to 810.1 s.
+
+![Terminal recording: generate a 3M-token bundle, pack it, run the retrieval baseline, one Savant call, score it](docs/media/scale.gif)
+
+The 3M command-line flow, recorded 2026-12-15 with asciinema and rendered with agg ([scale.mp4](docs/media/scale.mp4)
+is the same recording, [scale.cast](docs/media/scale.cast) the raw cast). Idle time is cut to 2 s; the Savant call
+took 623.7 s (run 2 above), as its summary line shows.
 
 ![Faultline HTML report for the scale run](docs/media/report.png)
 
@@ -90,11 +131,16 @@ faultline pack runs/scale
 faultline baseline runs/scale
 faultline audit runs/scale                      # one Savant call over the whole bundle
 faultline audit runs/scale --rag                # optional: Savant on retrieved chunks only
+faultline audit runs/scale --rag --retriever embed   # optional: Savant on embedding-retrieved chunks, same token budget
 faultline eval runs/scale
 faultline view runs/scale                       # runs/scale/report.html
 
 # Or all of it in a browser on 127.0.0.1 (see Dashboard below):
 faultline ui --demo
+
+# Optional dense-embedding baseline (local CPU, ONNX; downloads the pinned model once, about 67 MB):
+pip install -e ".[embed]"
+faultline baseline runs/scale --retriever embed     # writes runs/scale/baseline_embed.json
 ```
 
 tiktoken downloads the `o200k_base` encoding the first time it counts tokens, so the first run needs network access.
@@ -141,8 +187,8 @@ What it does:
 - **Results.** The existing report (timeline, fault graph, root causes, side-by-side citations) loads inside the page,
   with every citation and snippet line linked to the corpus viewer at that line.
 - **Scoring.** With a ground truth (the demo), audits are scored as soon as they finish: faults found, partial
-  finds, red herrings flagged, citations that resolve, next to the retrieval baseline. Results from before a bundle
-  change are marked stale.
+  finds, red herrings flagged, citations that resolve, next to the retrieval baseline (and the embedding baseline when
+  `baseline_embed.json` exists in the run dir). Results from before a bundle change are marked stale.
 
 Measured in the dashboard on 2026-12-15 (CT), default bundle (552,783 o200k tokens), two live questions:
 
@@ -174,12 +220,13 @@ src/faultline/
   auditor.py      the audit prompt and JSON schema, JSON extraction and repair, one retry on an unusable answer, Markdown
   jsonrepair.py   fenced or bare JSON, trailing commas, truncated output closed safely
   baseline.py     512-token chunks with original line numbers, TF-IDF retrieval, RAG context for the small-prompt comparison
+  embed.py        optional dense retriever: bge-small-en-v1.5 ONNX via fastembed at a pinned revision, cached chunk vectors
   evaluate.py     matches findings to planted faults, red-herring checks, citation and quote verification, report.md
   viewer.py       single-file HTML report with inline SVG
   ui.py           faultline ui: local dashboard server, request guard, upload paths, jobs, corpus viewer
   ui_page.py      the dashboard page (plain HTML, CSS and JS, no external assets)
   cli.py          faultline gen | pack | baseline | audit | eval | view | demo | ui
-tests/            59 pytest tests, no network
+tests/            64 pytest tests, no network (the real-model embedding test runs only when the pinned model is cached)
 docs/results/     measured runs: audits, scores, baseline, pack stats, HTML reports, the ground truth they were scored against
 docs/media/       recordings and screenshots
 ```
@@ -243,13 +290,15 @@ operators' symptom questions only (`operator_query` in the truth file), never fr
   designed by the same author as the scorer. The ground truth was fixed before any live run and not changed afterwards;
   the scorer was tightened once (exact line matching for documents, originating change required for a full find),
   which lowered scores rather than raised them.
-- Two full-context runs at scale and one at default size. That shows the method works; it does not give a reliable
-  per-fault hit rate.
-- The retrieval baseline is TF-IDF, not a dense embedding retriever. The live RAG comparison uses the same Savant model
-  on about 24k tokens of retrieved chunks, which is the fairer small-context comparison.
+- Five full-context runs at scale and one at default size. That is enough to see the method work repeatedly, not to
+  give a reliable per-fault hit rate.
+- The retrieval baselines are TF-IDF and one small dense model (bge-small-en-v1.5). A larger embedding model, a
+  reranker or hybrid search could do better; none was tried. The live RAG comparisons use the same Savant model on
+  about 23k to 25k tokens of retrieved chunks, which is the fairer small-context comparison.
 - The dashboard runs one job at a time and keeps job state in memory; restarting the server forgets a running call.
   It reads uploads as UTF-8 text, so binary captures (pcap, compressed logs) must be converted first.
-- How long SubQ keeps a 3M-token prefix cached was not measured beyond the roughly 17 minutes between the starts of the two scale runs.
+- SubQ's cache expiry was bracketed, not measured: a 3M-token prefix was still cached about 6 minutes after a call
+  ended and gone about 78 minutes after.
 
 ## License
 
