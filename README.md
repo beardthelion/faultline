@@ -8,6 +8,8 @@ harness and pinout tables, and the change, RMA and operator tickets. Savant read
 root causes, each tied to the originating change, every linking hop, the datasheet clause that was violated, and the
 symptom, with file and line citations that the scorer checks against the corpus.
 
+**Result at 3,040,884 tokens, 5 runs:** Savant on the whole bundle found 24 of 25 planted faults (1 partial), flagged 0 of 30 red herrings, and 432 of 432 citations resolve. TF-IDF and embedding retrieval never brought back a full fault chain, and Savant given only retrieved chunks found 0 to 1 of 5.
+
 ![Faultline dashboard: the bundle ledger, Savant scores beside the TF-IDF and embedding retrieval baselines, a live question, the cited answer, a cited corpus line, and the report's comparison](docs/media/ui.gif)
 
 The dashboard (`faultline ui`, below) in a real recorded session on the default 553k-token bundle: the bundle
@@ -116,7 +118,7 @@ side by side with the corpus lines it points at, marked as resolving or not. The
 ## Quickstart
 
 ```bash
-python -m venv .venv && . .venv/bin/activate
+python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 pytest
 
@@ -231,7 +233,7 @@ src/faultline/
   ui.py           faultline ui: local dashboard server, request guard, upload paths, jobs, corpus viewer
   ui_page.py      the dashboard page (plain HTML, CSS and JS, no external assets)
   cli.py          faultline gen | pack | baseline | audit | eval | view | demo | ui
-tests/            64 pytest tests, no network (the real-model embedding test runs only when the pinned model is cached)
+tests/            64 pytest tests, no network (4 need the embed extra; the real-model test runs only when the pinned model is cached)
 docs/results/     measured runs: audits, scores, baseline, pack stats, HTML reports, the ground truth they were scored against
 docs/media/       recordings and screenshots
 ```
