@@ -1,6 +1,6 @@
 # Faultline
 
-Long-context fault correlation for hardware and edge fleets, built on SubQ Savant 1.4 for SubQ ContextMax.
+Long-context fault correlation for hardware and edge fleets, built on SubQ Savant 1.4 for SubQ ContextMax (`#BuiltWithSavant`).
 
 Faultline packs a whole incident bundle into one prompt: 72 hours of syslog, dmesg, power and thermal series and link
 events from ten nodes, baseline and incident config snapshots, the site topology, vendor datasheets, errata, runbooks,
@@ -18,6 +18,12 @@ baselines; a typed question and the live call's progress; the answer with checke
 baseline; a cited line opened in the corpus; and the report's every-approach comparison. Sped-up parts are labelled
 with their speed; the full recording is [ui.mp4](docs/media/ui.mp4). The call shown took 51.9 s (first token 47.5 s),
 none of its 560,583 prompt tokens came from cache, 9 of 9 citations resolve, and it cost $0.059.
+
+## Five-minute tour
+
+1. `pytest` needs no key, then `faultline demo --dry-run --out runs/demo` does everything but the API call.
+2. `faultline ui --demo` and open http://127.0.0.1:8787.
+3. The one number that matters: at 3.04M tokens Savant on the whole bundle found 24 of 25 planted faults with 432 of 432 citations resolving, while TF-IDF and embedding retrieval never returned a full fault chain.
 
 ## Why this needs a long context
 
